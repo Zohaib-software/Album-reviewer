@@ -1,0 +1,158 @@
+{{ form_start(form, { attr: { enctype: 'multipart/form-data', class: 'album-form' } }) }}
+
+{# Show current image only on edit #}
+{% if album is defined and album.coverImage %}
+    <div class="current-cover-wrapper">
+        <img src="{{ asset(album.coverImage) }}" class="album-thumb">
+    </div>
+{% endif %}
+
+<div class="form-group">
+    {{ form_label(form.title) }}
+    {{ form_widget(form.title, { attr: { class: 'form-control' } }) }}
+    {{ form_errors(form.title) }}
+</div>
+
+<div class="form-group">
+    {{ form_label(form.artist) }}
+    {{ form_widget(form.artist, { attr: { class: 'form-control' } }) }}
+    {{ form_errors(form.artist) }}
+</div>
+
+<div class="form-group">
+    <label class="tracks-label">TRACKS</label>
+    <div class="tracks-collection-wrapper" data-index="{{ form.tracks|length }}">
+        {% for track in form.tracks %}
+            {% set isExistingTrack = track.vars.value.id is defined and track.vars.value.id is not null %}
+            <div class="track-item">
+                <div class="track-item-fields">
+                    <div class="track-field track-field-title">
+                        {{ form_label(track.title) }}
+                        <div class="track-field-readonly">{{ track.vars.value.title ?? track.title.vars.value ?? '' }}</div>
+                        {{ form_widget(track.title, { 
+                            attr: { 
+                                class: 'form-control track-field-hidden'
+                            } 
+                        }) }}
+                        {{ form_errors(track.title) }}
+                    </div>
+                    <div class="track-field track-field-duration">
+                        {{ form_label(track.duration) }}
+                        <div class="track-field-readonly">{{ track.vars.value.duration ?? track.duration.vars.value ?? '' }}</div>
+                        {{ form_widget(track.duration, { 
+                            attr: { 
+                                class: 'form-control track-field-hidden'
+                            } 
+                        }) }}
+                        {{ form_errors(track.duration) }}
+                    </div>
+                    <div class="track-field track-field-genre">
+                        {{ form_label(track.genre) }}
+                        <div class="track-field-readonly">{{ track.vars.value.genre.name ?? track.genre.vars.value.name ?? '' }}</div>
+                        {{ form_widget(track.genre, { 
+                            attr: { 
+                                class: 'form-control track-field-hidden'
+                            } 
+                        }) }}
+                        {{ form_errors(track.genre) }}
+                    </div>
+                    <div class="track-field track-field-remove">
+                        <button type="button" class="btn btn-secondary remove-track">Remove</button>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+    <button type="button" class="btn btn-secondary add-track">+ Add Track</button>
+    {{ form_errors(form.tracks) }}
+</div>
+
+{# Track Selection Modal #}
+<div id="track-selection-modal" class="track-modal">
+    <div class="track-modal-overlay"></div>
+    <div class="track-modal-content">
+        <div class="track-modal-header">
+            <h2>Select a Track to Add</h2>
+            <button type="button" class="track-modal-close">&times;</button>
+        </div>
+        <div class="track-modal-body">
+            <div class="track-modal-search">
+                <input type="text" id="track-search-input" class="form-control" placeholder="Search tracks...">
+            </div>
+            <div class="track-modal-list" id="track-modal-list">
+                {% if allTracks is defined %}
+                    {% for track in allTracks %}
+                        {% set isInAlbum = currentAlbumTrackIds is defined and track.id in currentAlbumTrackIds %}
+                        <div class="track-modal-item {% if isInAlbum %}track-in-album{% endif %}" 
+                             data-track-id="{{ track.id }}"
+                             data-track-title="{{ track.title }}"
+                             data-track-duration="{{ track.duration ?? '' }}"
+                             data-track-genre-id="{{ track.genre.id ?? '' }}"
+                             {% if isInAlbum %}data-disabled="true"{% endif %}>
+                            <div class="track-modal-item-content">
+                                <span class="track-modal-item-title">{{ track.title }}</span>
+                                <span class="track-modal-item-meta">
+                                    {% if track.duration %}{{ track.duration }}{% if track.album %} • {% endif %}{% endif %}{% if track.album %}{{ track.album.title }} - {{ track.album.artist }}{% endif %}
+                                </span>
+                            </div>
+                            {% if isInAlbum %}
+                                <span class="track-modal-checkmark">✓</span>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            </div>
+        </div>
+        <div class="track-modal-footer">
+            <button type="button" class="btn btn-secondary track-modal-cancel">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<script type="text/template" id="track-prototype">
+    <div class="track-item">
+        <div class="track-item-fields">
+            <div class="track-field track-field-title">
+                <label for="album_tracks___name___title">Track Title</label>
+                <div class="track-field-readonly"></div>
+                <input type="text" id="album_tracks___name___title" name="album[tracks][__name__][title]" class="form-control track-field-hidden" required>
+            </div>
+            <div class="track-field track-field-duration">
+                <label for="album_tracks___name___duration">Duration</label>
+                <div class="track-field-readonly"></div>
+                <input type="text" id="album_tracks___name___duration" name="album[tracks][__name__][duration]" class="form-control track-field-hidden">
+            </div>
+            <div class="track-field track-field-genre">
+                <label for="album_tracks___name___genre">Genre</label>
+                <div class="track-field-readonly"></div>
+                <select id="album_tracks___name___genre" name="album[tracks][__name__][genre]" class="form-control track-field-hidden" required></select>
+            </div>
+            <div class="track-field track-field-remove">
+                <button type="button" class="btn btn-secondary remove-track">Remove</button>
+            </div>
+        </div>
+    </div>
+</script>
+
+<script>
+    window.genreOptions = {{ allGenres|default([])|map(g => {'id': g.id, 'name': g.name})|json_encode|raw }};
+</script>
+
+<div class="form-group">
+    {{ form_label(form.genre) }}
+    {{ form_widget(form.genre, { attr: { class: 'form-control' } }) }}
+    {{ form_errors(form.genre) }}
+</div>
+
+{# Hidden old image value #}
+{{ form_widget(form.currentCoverImage) }}
+
+<div class="form-group">
+    {{ form_label(form.coverUpload) }}
+    {{ form_widget(form.coverUpload, { attr: { class: 'cover-upload-input' } }) }}
+    {{ form_errors(form.coverUpload) }}
+</div>
+
+<button type="submit" class="btn btn-primary">{{ button_label|default('Save Album') }}</button>
+
+{{ form_end(form) }}

@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Edit Genre{% endblock %}
+
+{% block body %}
+    <div class="form-page-container">
+        <div class="form-page-header">
+            <h1>Edit Genre</h1>
+            <a href="{{ path('app_genre_show', {'id': genre.id}) }}" class="back-link">← Back to Genre</a>
+        </div>
+
+        <div class="form-wrapper">
+            {{ include('genre/_form.html.twig', {'button_label': 'Update Genre'}) }}
+        </div>
+    </div>
+{% endblock %}

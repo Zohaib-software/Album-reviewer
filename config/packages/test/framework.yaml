@@ -1,0 +1,47 @@
+framework:
+    rate_limiter:
+        review_creation:
+            policy: 'token_bucket'
+            limit: 5
+            rate: { interval: '1 minute', amount: 5 }
+        
+        registration:
+            policy: 'fixed_window'
+            limit: 3
+            interval: '1 minute'
+        
+        login:
+            policy: 'sliding_window'
+            limit: 5
+            interval: '1 minute'
+        
+        content_creation:
+            policy: 'token_bucket'
+            limit: 10
+            rate: { interval: '1 minute', amount: 10 }
+        
+        content_editing:
+            policy: 'token_bucket'
+            limit: 20
+            rate: { interval: '1 minute', amount: 20 }
+        
+        content_deletion:
+            policy: 'fixed_window'
+            limit: 10
+            interval: '1 minute'
+        
+        read_operations:
+            policy: 'sliding_window'
+            limit: 10
+            interval: '1 minute'
+        
+        admin_operations:
+            policy: 'sliding_window'
+            limit: 10
+            interval: '1 minute'
+        
+        api:
+            policy: 'sliding_window'
+            limit: 10
+            interval: '1 minute'
+

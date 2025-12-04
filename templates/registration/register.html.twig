@@ -1,0 +1,55 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Register{% endblock %}
+
+{% block body %}
+<div class="form-page-container">
+    <div class="form-page-header">
+        <h1>Create Account</h1>
+    </div>
+
+    <div class="form-wrapper">
+        {{ form_errors(registrationForm) }}
+
+        {{ form_start(registrationForm, { attr: { class: 'album-form' } }) }}
+            <div class="form-group">
+                {{ form_label(registrationForm.email) }}
+                {{ form_widget(registrationForm.email, { attr: { class: 'form-control' } }) }}
+                {{ form_errors(registrationForm.email) }}
+            </div>
+
+            <div class="form-group">
+                {{ form_label(registrationForm.username) }}
+                {{ form_widget(registrationForm.username, { attr: { class: 'form-control', placeholder: 'Leave empty to auto-generate' } }) }}
+                {{ form_errors(registrationForm.username) }}
+            </div>
+
+            <div class="form-group">
+                {{ form_label(registrationForm.plainPassword, 'Password') }}
+                {{ form_widget(registrationForm.plainPassword, { attr: { id: 'password-input' } }) }}
+                <div id="password-strength" class="password-strength">
+                    <div class="password-strength-bar">
+                        <div class="password-strength-fill" id="password-strength-fill"></div>
+                    </div>
+                    <div class="password-strength-text" id="password-strength-text"></div>
+                </div>
+                {{ form_errors(registrationForm.plainPassword) }}
+            </div>
+
+            <div class="form-group">
+                {{ form_label(registrationForm.confirmPassword, 'Confirm Password') }}
+                {{ form_widget(registrationForm.confirmPassword, { attr: { id: 'confirm-password-input' } }) }}
+                {{ form_errors(registrationForm.confirmPassword) }}
+            </div>
+
+            <div class="form-group">
+                {{ form_widget(registrationForm.agreeTerms) }}
+                {{ form_label(registrationForm.agreeTerms) }}
+                {{ form_errors(registrationForm.agreeTerms) }}
+            </div>
+
+            <button type="submit" class="btn btn-primary">Register</button>
+        {{ form_end(registrationForm) }}
+    </div>
+</div>
+{% endblock %}

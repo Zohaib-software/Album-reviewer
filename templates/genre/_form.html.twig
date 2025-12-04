@@ -1,0 +1,19 @@
+{{ form_start(form, { attr: { class: 'album-form' } }) }}
+
+<div class="form-group">
+    {{ form_label(form.name) }}
+    {{ form_widget(form.name, { attr: { class: 'form-control' } }) }}
+    {{ form_errors(form.name) }}
+</div>
+
+{% if is_granted('ROLE_MODERATOR') %}
+<div class="form-group">
+    {{ form_label(form.slug) }}
+    {{ form_widget(form.slug, { attr: { class: 'form-control' } }) }}
+    {{ form_errors(form.slug) }}
+</div>
+{% endif %}
+
+<button type="submit" class="btn btn-primary">{{ button_label|default('Save Genre') }}</button>
+
+{{ form_end(form) }}

@@ -1,0 +1,26 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}New Review{% endblock %}
+
+{% block body %}
+    <div class="form-page-container">
+        <div class="form-page-header">
+            <h1>Write a Review</h1>
+            {% if itemType == 'album' %}
+                <a href="{{ path('app_album_show', {'id': item.id}) }}" class="back-link">← Back to Album</a>
+            {% else %}
+                <a href="{{ path('app_track_show', {'id': item.id}) }}" class="back-link">← Back to Track</a>
+            {% endif %}
+        </div>
+
+        <div class="form-wrapper">
+            {% if itemType == 'album' %}
+                <p><strong>Reviewing:</strong> {{ item.title }} by {{ item.artist }}</p>
+            {% else %}
+                <p><strong>Reviewing:</strong> {{ item.title }} (from {{ item.album.title }})</p>
+            {% endif %}
+            
+            {{ include('review/_form.html.twig') }}
+        </div>
+    </div>
+{% endblock %}

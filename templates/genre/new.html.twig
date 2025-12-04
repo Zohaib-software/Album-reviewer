@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}New Genre{% endblock %}
+
+{% block body %}
+    <div class="form-page-container">
+        <div class="form-page-header">
+            <h1>Create New Genre</h1>
+            <a href="{{ path('app_genre_index') }}" class="back-link">← Back to Genres</a>
+        </div>
+
+        <div class="form-wrapper">
+            {{ include('genre/_form.html.twig') }}
+        </div>
+    </div>
+{% endblock %}

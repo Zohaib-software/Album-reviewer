@@ -1,0 +1,54 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Request Log Details{% endblock %}
+
+{% block body %}
+    <div class="admin-log-detail">
+        <div class="log-detail-header">
+            <h1>Request Log Details</h1>
+            <a href="{{ path('admin_request_logs_index') }}" class="back-link">← Back to Logs</a>
+        </div>
+
+        <div class="log-detail-card">
+            <div class="detail-row">
+                <strong>ID:</strong>
+                <span>{{ log.id }}</span>
+            </div>
+            <div class="detail-row">
+                <strong>Method:</strong>
+                <span class="method-badge method-{{ log.method|lower }}">{{ log.method }}</span>
+            </div>
+            <div class="detail-row">
+                <strong>Endpoint:</strong>
+                <span>{{ log.endpoint }}</span>
+            </div>
+            <div class="detail-row">
+                <strong>IP Address:</strong>
+                <span>{{ log.ipAddress }}</span>
+            </div>
+            <div class="detail-row">
+                <strong>Status Code:</strong>
+                <span class="status-badge status-{{ log.statusCodeCategory }}">
+                    {{ log.statusCode }}
+                </span>
+            </div>
+            <div class="detail-row">
+                <strong>Response Time:</strong>
+                <span>{{ log.responseTime }}ms</span>
+            </div>
+            <div class="detail-row">
+                <strong>User:</strong>
+                <span>{{ log.user ? log.user.username : 'Anonymous' }}</span>
+            </div>
+            <div class="detail-row">
+                <strong>User Agent:</strong>
+                <span>{{ log.userAgent ?? 'N/A' }}</span>
+            </div>
+            <div class="detail-row">
+                <strong>Created At:</strong>
+                <span>{{ log.createdAt|date('Y-m-d H:i:s') }}</span>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+

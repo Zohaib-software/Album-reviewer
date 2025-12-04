@@ -1,0 +1,196 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Reviews{% endblock %}
+
+{% block body %}
+<div class="reviews-page">
+    <div class="genre-show-page">
+        <div class="genre-show-header">
+            <a href="{{ path('app_home') }}" class="back-link">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="margin-right: 8px;">
+                    <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+                </svg>
+                Back to Home
+            </a>
+            <div class="genre-show-title-section">
+                <div class="genre-show-icon">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/>
+                    </svg>
+                </div>
+                <div class="genre-show-title-content">
+                    <h1>Reviews</h1>
+                    <p class="genre-show-subtitle">Discover what others are saying</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="search-bar-container">
+        <form method="get" action="{{ path('app_review_index') }}" class="search-form">
+            <div class="search-input-wrapper">
+                <input type="text" name="q" placeholder="Search reviews..." value="{{ currentQuery }}" class="search-input">
+                <button type="button" class="filter-toggle-btn" id="filterToggleBtn" aria-label="Open filters">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z"/>
+                    </svg>
+                    <span class="filter-badge" id="filterBadge" style="display: none;">•</span>
+                </button>
+            </div>
+            {% if currentAlbum or currentTrack or currentRating or currentUsername or currentDateFrom or currentDateTo or currentSort %}
+                <input type="hidden" name="album" value="{{ currentAlbum }}">
+                <input type="hidden" name="track" value="{{ currentTrack }}">
+                <input type="hidden" name="rating" value="{{ currentRating }}">
+                <input type="hidden" name="username" value="{{ currentUsername }}">
+                <input type="hidden" name="dateFrom" value="{{ currentDateFrom }}">
+                <input type="hidden" name="dateTo" value="{{ currentDateTo }}">
+                <input type="hidden" name="sort" value="{{ currentSort }}">
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Filter Sidebar -->
+    <div class="filter-sidebar" id="filterSidebar">
+        <div class="filter-sidebar-header">
+            <h2>Filters</h2>
+            <button type="button" class="filter-close-btn" id="filterCloseBtn" aria-label="Close filters">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+                </svg>
+            </button>
+        </div>
+        <form method="get" action="{{ path('app_review_index') }}" class="filters-form" onsubmit="return false;">
+            <input type="hidden" name="q" value="{{ currentQuery }}">
+            <div class="filter-group">
+                <label>Album</label>
+                <select name="album">
+                    <option value="0">All Albums</option>
+                    {% for album in albums %}
+                        <option value="{{ album.id }}" {{ currentAlbum == album.id ? 'selected' : '' }}>{{ album.title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Track</label>
+                <select name="track">
+                    <option value="0">All Tracks</option>
+                    {% for track in tracks %}
+                        <option value="{{ track.id }}" {{ currentTrack == track.id ? 'selected' : '' }}>{{ track.title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Rating</label>
+                <select name="rating">
+                    <option value="0">All Ratings</option>
+                    {% for rating in [1, 2, 3, 4, 5] %}
+                        <option value="{{ rating }}" {{ currentRating == rating ? 'selected' : '' }}>{{ rating }} Star{{ rating != 1 ? 's' : '' }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>User</label>
+                <select name="username">
+                    <option value="0">All Users</option>
+                    {% for user in users %}
+                        <option value="{{ user.id }}" {{ currentUsername == user.id ? 'selected' : '' }}>{{ user.username|capitalize }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Date From</label>
+                <input type="date" name="dateFrom" value="{{ currentDateFrom }}">
+            </div>
+            <div class="filter-group">
+                <label>Date To</label>
+                <input type="date" name="dateTo" value="{{ currentDateTo }}">
+            </div>
+            <div class="filter-group">
+                <label>Sort By</label>
+                <select name="sort">
+                    <option value="newest" {{ currentSort == 'newest' ? 'selected' : '' }}>Newest First</option>
+                    <option value="oldest" {{ currentSort == 'oldest' ? 'selected' : '' }}>Oldest First</option>
+                    <option value="rating_high" {{ currentSort == 'rating_high' ? 'selected' : '' }}>Highest Rating</option>
+                    <option value="rating_low" {{ currentSort == 'rating_low' ? 'selected' : '' }}>Lowest Rating</option>
+                    <option value="username_asc" {{ currentSort == 'username_asc' ? 'selected' : '' }}>Username (A-Z)</option>
+                    <option value="username_desc" {{ currentSort == 'username_desc' ? 'selected' : '' }}>Username (Z-A)</option>
+                </select>
+            </div>
+            <div class="filter-actions">
+                <a href="{{ path('app_review_index', {'q': currentQuery}) }}" class="btn btn-secondary">Clear Filters</a>
+            </div>
+        </form>
+    </div>
+    <div class="filter-sidebar-overlay" id="filterOverlay"></div>
+
+    <div class="reviews-grid">
+        {% for review in pagination %}
+            <div class="review-card" style="animation-delay: {{ (loop.index0 * 0.05) }}s">
+                <div class="review-card-header">
+                    <div class="review-user-info">
+                        <div class="review-user-avatar">{{ review.user.username|first|upper }}</div>
+                        <div>
+                            <div class="review-username">{{ review.user.username|capitalize }}</div>
+                            <div class="review-date">{{ review.createdAt|date('M d, Y') }}</div>
+                        </div>
+                    </div>
+                    <div class="review-rating-display">
+                        <div class="review-rating-stars">
+                            {% set reviewRating = review.rating|round %}
+                            {% for i in 1..5 %}
+                                {% if i <= reviewRating %}
+                                    <span class="star-small filled">★</span>
+                                {% else %}
+                                    <span class="star-small">★</span>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                        <span class="review-rating-value">{{ review.rating|rating_format }}</span>
+                    </div>
+                </div>
+                
+                <div class="review-content">
+                    <p class="review-text">{{ review.reviewText }}</p>
+                    {% if review.album %}
+                        <div class="review-item-link">
+                            <a href="{{ path('app_album_show', {'id': review.album.id}) }}">
+                                <span>📀</span> {{ review.album.title }} - {{ review.album.artist }}
+                            </a>
+                        </div>
+                    {% elseif review.track %}
+                        <div class="review-item-link">
+                            <a href="{{ path('app_track_show', {'id': review.track.id}) }}">
+                                <span>🎵</span> {{ review.track.title }}
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="review-card-actions">
+                    <a href="{{ path('app_review_show', {'id': review.id}) }}" class="review-action-link">View</a>
+                    {% if app.user and (review.user.id == app.user.id or is_granted('ROLE_MODERATOR')) %}
+                        <a href="{{ path('app_review_edit', {'id': review.id}) }}" class="review-action-link">Edit</a>
+                    {% endif %}
+                </div>
+            </div>
+        {% else %}
+            <div class="no-reviews">
+                <div class="no-reviews-icon">⭐</div>
+                <h3>No reviews found</h3>
+                <p>Try adjusting your filters or be the first to review!</p>
+            </div>
+        {% endfor %}
+    </div>
+
+    {% if pagination|length > 0 %}
+        <div class="navigation">
+            {{ knp_pagination_render(pagination, null, {}, {
+                'firstPageText': '',
+                'lastPageText': '',
+                'prevMessage': '<',
+                'nextMessage': '>'
+            }) }}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Request Logs{% endblock %}
+
+{% block body %}
+    <div class="admin-logs-page">
+        <div class="admin-logs-header">
+            <h1>Request Logs</h1>
+            <a href="{{ path('admin') }}" class="back-link">← Back to Admin</a>
+        </div>
+
+        <div class="logs-stats">
+            <div class="stat-card">
+                <div class="stat-value">{{ stats.total|number_format }}</div>
+                <div class="stat-label">Total Requests</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">{{ stats.avg_response_time }}ms</div>
+                <div class="stat-label">Avg Response Time</div>
+            </div>
+        </div>
+
+        <div class="logs-filters">
+            <form method="GET" class="filter-form">
+                <div class="filter-row">
+                    <select name="method" class="filter-select">
+                        <option value="">All Methods</option>
+                        <option value="GET" {{ (filters.method ?? '') == 'GET' ? 'selected' : '' }}>GET</option>
+                        <option value="POST" {{ (filters.method ?? '') == 'POST' ? 'selected' : '' }}>POST</option>
+                        <option value="PUT" {{ (filters.method ?? '') == 'PUT' ? 'selected' : '' }}>PUT</option>
+                        <option value="DELETE" {{ (filters.method ?? '') == 'DELETE' ? 'selected' : '' }}>DELETE</option>
+                        <option value="PATCH" {{ (filters.method ?? '') == 'PATCH' ? 'selected' : '' }}>PATCH</option>
+                    </select>
+
+                    <input type="number" name="status_code" placeholder="Status Code" value="{{ filters.status_code ?? '' }}" class="filter-input">
+
+                    <input type="text" name="ip_address" placeholder="IP Address" value="{{ filters.ip_address ?? '' }}" class="filter-input">
+
+                    <input type="text" name="endpoint" placeholder="Endpoint" value="{{ filters.endpoint ?? '' }}" class="filter-input">
+
+                    <input type="date" name="date_from" value="{{ filters.date_from ? filters.date_from|date('Y-m-d') : '' }}" class="filter-input">
+
+                    <input type="date" name="date_to" value="{{ filters.date_to ? filters.date_to|date('Y-m-d') : '' }}" class="filter-input">
+
+                    <button type="submit" class="btn btn-primary">Filter</button>
+                    <a href="{{ path('admin_request_logs_index') }}" class="btn btn-secondary">Clear</a>
+                </div>
+            </form>
+        </div>
+
+        <div class="logs-table-wrapper">
+            <table class="logs-table">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Method</th>
+                        <th>Endpoint</th>
+                        <th>IP Address</th>
+                        <th>Status</th>
+                        <th>Response Time</th>
+                        <th>User</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in pagination %}
+                        <tr>
+                            <td>{{ log.createdAt|date('Y-m-d H:i:s') }}</td>
+                            <td><span class="method-badge method-{{ log.method|lower }}">{{ log.method }}</span></td>
+                            <td class="endpoint-cell" title="{{ log.endpoint }}">{{ log.endpoint|length > 50 ? log.endpoint|slice(0, 50) ~ '...' : log.endpoint }}</td>
+                            <td>{{ log.ipAddress }}</td>
+                            <td>
+                                <span class="status-badge status-{{ log.statusCodeCategory }}">
+                                    {{ log.statusCode }}
+                                </span>
+                            </td>
+                            <td>{{ log.responseTime }}ms</td>
+                            <td>{{ log.user ? log.user.username : 'Anonymous' }}</td>
+                            <td>
+                                <a href="{{ path('admin_request_logs_show', {'id': log.id}) }}" class="btn btn-sm btn-primary">View</a>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="8" class="text-center">No logs found</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination-wrapper">
+            {{ knp_pagination_render(pagination, null, {}, {
+                'firstPageText': '',
+                'lastPageText': '',
+                'prevMessage': '<',
+                'nextMessage': '>'
+            }) }}
+        </div>
+    </div>
+{% endblock %}
+

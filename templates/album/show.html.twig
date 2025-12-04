@@ -1,0 +1,121 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ album.title }}{% endblock %}
+
+{% block body %}
+    <div class="album-show-container">
+        <div class="album-show-header">
+            <a href="{{ path('app_album_index') }}" class="back-link">← Back to Albums</a>
+        </div>
+
+        <div class="album-show-content">
+            <div class="album-show-image">
+                <img src="{{ asset(album.coverImage) }}" alt="{{ album.title }}" loading="lazy" decoding="async">
+            </div>
+
+            <div class="album-show-details">
+                <div class="album-show-details-header">
+                    <div>
+                        <h1>{{ album.title }}</h1>
+                        <p class="album-show-artist">{{ album.artist }}</p>
+                        {% set genre = album.getGenre() %}
+                        <p class="album-show-genre">{% if genre %}{{ genre.getName() }}{% else %}No Genre{% endif %}</p>
+                        {% if app.user %}
+                            <div class="review-action-spacing">
+                                <a href="{{ path('app_review_new_album', {'albumId': album.id}) }}" class="btn btn-primary" data-turbo="true">Write a Review</a>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if averageRating is not null %}
+                    {% set avgRating = averageRating|round %}
+                    <div class="album-rating">
+                        <div class="rating-stars">
+                            {% for i in 1..5 %}
+                                {% if i <= avgRating %}
+                                    <span class="star filled">★</span>
+                                {% else %}
+                                    <span class="star">★</span>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                        <span class="rating-value">{{ avgRating|rating_format }}</span>
+                        <span class="rating-count">({{ reviewCount }} {{ reviewCount == 1 ? 'review' : 'reviews' }})</span>
+                    </div>
+                {% else %}
+                    <div class="album-rating">
+                        <span class="no-rating">No reviews yet</span>
+                    </div>
+                {% endif %}
+
+                <div class="album-show-tracks">
+                    <h3>Track List</h3>
+                    <div class="tracks-list">
+                        {% for track in album.tracks %}
+                            <a href="{{ path('app_track_show', {'id': track.id}) }}" class="track-item-link">
+                                <div class="track-item">
+                                    <span class="track-number">{{ loop.index }}</span>
+                                    <span class="track-name">{{ track.title }}</span>
+                                    {% if track.duration %}
+                                        <span class="track-duration">{{ track.duration }}</span>
+                                    {% endif %}
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" class="track-arrow">
+                                        <path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/>
+                                    </svg>
+                                </div>
+                            </a>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="album-show-actions">
+                    {% set albumUser = album.getUser() %}
+                    {% if app.user and albumUser and (albumUser.getId() == app.user.id or is_granted('ROLE_MODERATOR')) %}
+                        <a href="{{ path('app_album_edit', {'id': album.id}) }}" class="btn btn-secondary">Edit Album</a>
+                        {{ include('album/_delete_form.html.twig') }}
+                    {% endif %}
+                </div>
+
+                {% if reviewsPagination|length > 0 %}
+                    <div class="reviews-section">
+                        <h3>Reviews</h3>
+                        {% for review in reviewsPagination %}
+                            <div class="review-item review-item-animated">
+                                <div class="review-item-header">
+                                    <div>
+                                        <strong>{{ review.user.username|capitalize }}</strong>
+                                        <div class="rating-stars-small review-item-rating">
+                                            {% set reviewRating = review.rating|round %}
+                                            {% for i in 1..5 %}
+                                                {% if i <= reviewRating %}
+                                                    <span class="star-small filled">★</span>
+                                                {% else %}
+                                                    <span class="star-small">★</span>
+                                                {% endif %}
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                    <span class="review-item-meta">
+                                        {{ review.createdAt|date('Y-m-d') }}
+                                    </span>
+                                </div>
+                                <p class="review-item-text">{{ review.reviewText }}</p>
+                            </div>
+                        {% endfor %}
+                        {% if reviewsPagination.getPageCount() > 1 %}
+                            <div class="pagination-wrapper">
+                                {{ knp_pagination_render(reviewsPagination, null, {'pageParameterName': 'reviewPage'}, {
+                                    'firstPageText': '',
+                                    'lastPageText': '',
+                                    'prevMessage': '<',
+                                    'nextMessage': '>'
+                                }) }}
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+{% endblock %}

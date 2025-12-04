@@ -1,0 +1,69 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block content_title %}Dashboard{% endblock %}
+
+{% block head_stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('css/admin-dashboard.css') }}">
+{% endblock %}
+
+{% block page_content %}
+    <div class="welcome-message">
+        <div class="welcome-header">
+            <div>
+                <h2>Welcome back, {{ currentUser.username|capitalize }}!</h2>
+                <p class="welcome-role">You are logged in as <strong>{{ currentUser.roleDisplay }}</strong></p>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-stats">
+        <div class="stat-card">
+            <div class="stat-icon">📀</div>
+            <div class="stat-content">
+                <div class="stat-value">{{ stats.albums }}</div>
+                <div class="stat-label">Albums</div>
+            </div>
+            <a href="{{ adminUrlGenerator.setController('App\\Controller\\Admin\\AlbumCrudController').setAction('index').generateUrl() }}" class="stat-link">View All</a>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon">🎵</div>
+            <div class="stat-content">
+                <div class="stat-value">{{ stats.tracks }}</div>
+                <div class="stat-label">Tracks</div>
+            </div>
+            <a href="{{ adminUrlGenerator.setController('App\\Controller\\Admin\\TrackCrudController').setAction('index').generateUrl() }}" class="stat-link">View All</a>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon">⭐</div>
+            <div class="stat-content">
+                <div class="stat-value">{{ stats.reviews }}</div>
+                <div class="stat-label">Reviews</div>
+            </div>
+            <a href="{{ adminUrlGenerator.setController('App\\Controller\\Admin\\ReviewCrudController').setAction('index').generateUrl() }}" class="stat-link">View All</a>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon">🏷️</div>
+            <div class="stat-content">
+                <div class="stat-value">{{ stats.genres }}</div>
+                <div class="stat-label">Genres</div>
+            </div>
+            <a href="{{ adminUrlGenerator.setController('App\\Controller\\Admin\\GenreCrudController').setAction('index').generateUrl() }}" class="stat-link">View All</a>
+        </div>
+
+        {% if stats.users is defined %}
+        <div class="stat-card">
+            <div class="stat-icon">👥</div>
+            <div class="stat-content">
+                <div class="stat-value">{{ stats.users }}</div>
+                <div class="stat-label">Users</div>
+            </div>
+            <a href="{{ adminUrlGenerator.setController('App\\Controller\\Admin\\UserCrudController').setAction('index').generateUrl() }}" class="stat-link">View All</a>
+        </div>
+        {% endif %}
+    </div>
+{% endblock %}
+

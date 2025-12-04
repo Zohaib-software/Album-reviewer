@@ -1,0 +1,183 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Album index{% endblock %}
+
+{% block body %}
+    <div class="genre-show-page">
+        <div class="genre-show-header">
+            <a href="{{ path('app_home') }}" class="back-link">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="margin-right: 8px;">
+                    <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+                </svg>
+                Back to Home
+            </a>
+            <div class="genre-show-title-section">
+                <div class="genre-show-icon">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M6 3h12v2H6V3zm0 16H4V5H2v14c0 1.1.9 2 2 2h2v-2zm14 0h2V5h-2v14zm-4-8h-2v-2h-2v2h-2v2h2v2h2v-2h2v-2z"/>
+                    </svg>
+                </div>
+                <div class="genre-show-title-content">
+                    <h1>Albums</h1>
+                    <p class="genre-show-subtitle">Discover and explore music albums</p>
+                </div>
+            </div>
+        </div>
+
+    <div class="search-bar-container">
+        <form method="get" action="{{ path('app_album_index') }}" class="search-form">
+            <div class="search-input-wrapper">
+                <input type="text" name="q" placeholder="Search albums..." value="{{ currentQuery }}" class="search-input">
+                <button type="button" class="filter-toggle-btn" id="filterToggleBtn" aria-label="Open filters">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z"/>
+                    </svg>
+                    <span class="filter-badge" id="filterBadge" style="display: none;">•</span>
+                </button>
+            </div>
+            {% if currentGenre or currentArtist or currentRating or currentUsername or currentDateFrom or currentDateTo or currentSort %}
+                <input type="hidden" name="genre" value="{{ currentGenre }}">
+                <input type="hidden" name="artist" value="{{ currentArtist }}">
+                <input type="hidden" name="rating" value="{{ currentRating }}">
+                <input type="hidden" name="username" value="{{ currentUsername }}">
+                <input type="hidden" name="dateFrom" value="{{ currentDateFrom }}">
+                <input type="hidden" name="dateTo" value="{{ currentDateTo }}">
+                <input type="hidden" name="sort" value="{{ currentSort }}">
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Filter Sidebar -->
+    <div class="filter-sidebar" id="filterSidebar">
+        <div class="filter-sidebar-header">
+            <h2>Filters</h2>
+            <button type="button" class="filter-close-btn" id="filterCloseBtn" aria-label="Close filters">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+                </svg>
+            </button>
+        </div>
+        <form method="get" action="{{ path('app_album_index') }}" class="filters-form" id="albumFiltersForm" onsubmit="return false;">
+            <input type="hidden" name="q" value="{{ currentQuery }}">
+            <div class="filter-group">
+                <label>Genre</label>
+                <select name="genre">
+                    <option value="0">All Genres</option>
+                    {% for genre in genres %}
+                        <option value="{{ genre.id }}" {{ currentGenre == genre.id ? 'selected' : '' }}>{{ genre.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Artist</label>
+                <select name="artist">
+                    <option value="">All Artists</option>
+                    {% for artistName in artists %}
+                        <option value="{{ artistName }}" {{ currentArtist == artistName ? 'selected' : '' }}>{{ artistName }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Rating</label>
+                <select name="rating">
+                    <option value="0">All Ratings</option>
+                    {% for rating in [1, 2, 3, 4, 5] %}
+                        <option value="{{ rating }}" {{ currentRating == rating ? 'selected' : '' }}>{{ rating }}+</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Username</label>
+                <select name="username">
+                    <option value="0">All Users</option>
+                    {% for user in users %}
+                        <option value="{{ user.id }}" {{ currentUsername == user.id ? 'selected' : '' }}>{{ user.username|capitalize }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Date From</label>
+                <input type="date" name="dateFrom" value="{{ currentDateFrom }}">
+            </div>
+            <div class="filter-group">
+                <label>Date To</label>
+                <input type="date" name="dateTo" value="{{ currentDateTo }}">
+            </div>
+            <div class="filter-group">
+                <label>Sort By</label>
+                <select name="sort">
+                    <option value="newest" {{ currentSort == 'newest' ? 'selected' : '' }}>Newest First</option>
+                    <option value="oldest" {{ currentSort == 'oldest' ? 'selected' : '' }}>Oldest First</option>
+                    <option value="title_asc" {{ currentSort == 'title_asc' ? 'selected' : '' }}>Title (A-Z)</option>
+                    <option value="title_desc" {{ currentSort == 'title_desc' ? 'selected' : '' }}>Title (Z-A)</option>
+                    <option value="artist_asc" {{ currentSort == 'artist_asc' ? 'selected' : '' }}>Artist (A-Z)</option>
+                    <option value="artist_desc" {{ currentSort == 'artist_desc' ? 'selected' : '' }}>Artist (Z-A)</option>
+                </select>
+            </div>
+            <div class="filter-actions">
+                <a href="{{ path('app_album_index', {'q': currentQuery}) }}" class="btn btn-secondary">Clear Filters</a>
+            </div>
+        </form>
+    </div>
+    <div class="filter-sidebar-overlay" id="filterOverlay"></div>
+
+    <div class="albums-grid">
+        {% for album in pagination %}
+            <div class="album-card" onclick="window.location.href='{{ path('app_album_show', {'id': album.id}) }}'" style="cursor: pointer;">
+                <div class="album-card-image">
+                    <img src="{{ asset(album.coverImage) }}" alt="{{ album.title }}" loading="lazy" decoding="async">
+                </div>
+                <div class="album-card-content">
+                    <h3>{{ album.title }}</h3>
+                    <p class="album-artist">{{ album.artist }}</p>
+                    {% set genre = album.getGenre() %}
+                    <p class="album-genre">{% if genre %}{{ genre.getName() }}{% else %}No Genre{% endif %}</p>
+                    {% if album.getAverageRating() is not null %}
+                        {% set avgRatingRaw = album.getAverageRating() %}
+                        {% set avgRating = avgRatingRaw|round %}
+                        {% set avgRating = min(avgRating, 5.0) %}
+                        <div class="album-card-rating">
+                            <div class="rating-stars-small">
+                                {% for i in 1..5 %}
+                                    {% if i <= avgRating %}
+                                        <span class="star-small filled">★</span>
+                                    {% else %}
+                                        <span class="star-small">★</span>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                            <span class="rating-value-small">{{ avgRating|rating_format }}</span>
+                        </div>
+                    {% endif %}
+                    <div class="album-actions" onclick="event.stopPropagation();">
+                        <a href="{{ path('app_album_show', {'id': album.id}) }}" class="btn btn-primary">View</a>
+                        {% set albumUser = album.getUser() %}
+                        {% if app.user and albumUser and (albumUser.getId() == app.user.id or is_granted('ROLE_MODERATOR')) %}
+                            <a href="{{ path('app_album_edit', {'id': album.id}) }}" class="btn btn-secondary">Edit</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <div class="no-results">
+                <p>No albums found.</p>
+            </div>
+        {% endfor %}
+    </div>
+
+    <div class="pagination-wrapper">
+        {{ knp_pagination_render(pagination, null, {}, {
+            'firstPageText': '',
+            'lastPageText': '',
+            'prevMessage': '<',
+            'nextMessage': '>'
+        }) }}
+    </div>
+
+    {% if app.user %}
+        <div class="create-action">
+            <a href="{{ path('app_album_new') }}" class="btn btn-primary">Create New Album</a>
+        </div>
+    {% endif %}
+    </div>
+{% endblock %}

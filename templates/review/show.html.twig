@@ -1,0 +1,62 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Review{% endblock %}
+
+{% block body %}
+<div class="form-page-container">
+    <div class="form-page-header">
+        <h1>Review Details</h1>
+        <a href="{{ path('app_review_index') }}" class="back-link">← Back to Reviews</a>
+    </div>
+
+    <div class="review-detail-card">
+        <div class="review-detail-header">
+            <div class="review-user-info">
+                <div class="review-user-avatar-large">{{ review.user.username|first|upper }}</div>
+                <div>
+                    <div class="review-username-large">{{ review.user.username|capitalize }}</div>
+                    <div class="review-date-large">{{ review.createdAt|date('F j, Y \\a\\t g:i A') }}</div>
+                </div>
+            </div>
+            <div class="review-rating-large">
+                <div class="review-rating-stars-large">
+                    {% set reviewRating = review.rating|round %}
+                    {% for i in 1..5 %}
+                        {% if i <= reviewRating %}
+                            <span class="star filled">★</span>
+                        {% else %}
+                            <span class="star">★</span>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                <span class="review-rating-value-large">{{ review.rating|rating_format }}</span>
+            </div>
+        </div>
+
+        <div class="review-detail-content">
+            <p class="review-text-large">{{ review.reviewText }}</p>
+            
+            {% if review.album %}
+                <div class="review-item-link-large">
+                    <a href="{{ path('app_album_show', {'id': review.album.id}) }}">
+                        <span>📀</span> {{ review.album.title }} - {{ review.album.artist }}
+                    </a>
+                </div>
+            {% elseif review.track %}
+                <div class="review-item-link-large">
+                    <a href="{{ path('app_track_show', {'id': review.track.id}) }}">
+                        <span>🎵</span> {{ review.track.title }}
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="album-show-actions">
+            {% if app.user and (review.user.id == app.user.id or is_granted('ROLE_MODERATOR')) %}
+                <a href="{{ path('app_review_edit', {'id': review.id}) }}" class="btn btn-primary">Edit Review</a>
+                {{ include('review/_delete_form.html.twig') }}
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{{ form_start(form, { attr: { class: 'album-form' } }) }}
+
+<div class="form-group">
+    {{ form_label(form.title) }}
+    {{ form_widget(form.title, { attr: { class: 'form-control' } }) }}
+    {{ form_errors(form.title) }}
+</div>
+
+<div class="form-group">
+    {{ form_label(form.duration) }}
+    {{ form_widget(form.duration, { attr: { class: 'form-control' } }) }}
+    {{ form_errors(form.duration) }}
+    {% if form.duration.vars.help is defined %}
+        <small class="form-text text-muted">{{ form.duration.vars.help }}</small>
+    {% endif %}
+</div>
+
+<div class="form-group">
+    {{ form_label(form.genre) }}
+    {{ form_widget(form.genre, { attr: { class: 'form-control' } }) }}
+    {{ form_errors(form.genre) }}
+</div>
+
+<div class="form-group">
+    {{ form_label(form.album) }}
+    {{ form_widget(form.album, { attr: { class: 'form-control' } }) }}
+    {{ form_errors(form.album) }}
+</div>
+
+<button type="submit" class="btn btn-primary">{{ button_label|default('Save Track') }}</button>
+
+{{ form_end(form) }}
+

@@ -1,0 +1,153 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Genres{% endblock %}
+
+{% block body %}
+    <div class="genre-show-page">
+        <div class="genre-show-header">
+            <a href="{{ path('app_home') }}" class="back-link">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="margin-right: 8px;">
+                    <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+                </svg>
+                Back to Home
+            </a>
+            <div class="genre-show-title-section">
+                <div class="genre-show-icon">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                    </svg>
+                </div>
+                <div class="genre-show-title-content">
+                    <h1>Genres</h1>
+                    <p class="genre-show-subtitle">Explore music by genre and discover new sounds</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="search-filters">
+        <form method="get" action="{{ path('app_genre_index') }}" class="filters-form">
+            <div class="filter-group filter-group-search">
+                <label>Search</label>
+                <input type="text" name="q" placeholder="Search genres..." value="{{ currentQuery }}" autocomplete="off">
+            </div>
+            <div class="filter-actions">
+                <a href="{{ path('app_genre_index') }}" class="btn btn-secondary">Clear</a>
+            </div>
+        </form>
+    </div>
+
+    {% if pagination|length > 0 %}
+        <div class="genres-grid">
+            {% for genre in pagination %}
+                {% set allGenreAlbums = genre.getAlbums()|filter(album => album.getUser() is not null) %}
+                {% set albumCount = allGenreAlbums|length %}
+                {% set popularAlbums = allGenreAlbums|slice(0, 3) %}
+                <div class="genre-card" data-genre-id="{{ genre.id }}" onclick="window.location.href='{{ path('app_genre_show', {'id': genre.id}) }}'" style="cursor: pointer;">
+                    <div class="genre-card-header">
+                        <div class="genre-card-icon">
+                            <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                            </svg>
+                        </div>
+                        <h3 class="genre-card-title">
+                            {{ genre.name }}
+                        </h3>
+                    </div>
+                    <div class="genre-card-body">
+                        <div class="genre-stats">
+                            <div class="genre-stat">
+                                <div class="genre-stat-value">{{ albumCount }}</div>
+                                <div class="genre-stat-label">Album{{ albumCount != 1 ? 's' : '' }}</div>
+                            </div>
+                            {% if albumCount > 0 %}
+                                {% set totalTracks = 0 %}
+                                {% for album in allGenreAlbums %}
+                                    {% set totalTracks = totalTracks + album.getTracks()|length %}
+                                {% endfor %}
+                                <div class="genre-stat">
+                                    <div class="genre-stat-value">{{ totalTracks }}</div>
+                                    <div class="genre-stat-label">Track{{ totalTracks != 1 ? 's' : '' }}</div>
+                                </div>
+                            {% endif %}
+                        </div>
+                        {% if popularAlbums|length > 0 %}
+                            <div class="genre-popular-albums">
+                                <div class="genre-popular-label">Popular Albums</div>
+                                <div class="genre-albums-preview">
+                                    {% for album in popularAlbums %}
+                                        <a href="{{ path('app_album_show', {'id': album.id}) }}" class="genre-album-preview" title="{{ album.title }}" onclick="event.stopPropagation();">
+                                            {% if album.coverImage %}
+                                                <img src="{{ asset(album.coverImage) }}" alt="{{ album.title }}" loading="lazy">
+                                            {% else %}
+                                                <div class="genre-album-placeholder">
+                                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                                                        <path d="M6 3h12v2H6V3zm0 16H4V5H2v14c0 1.1.9 2 2 2h2v-2zm14 0h2V5h-2v14zm-4-8h-2v-2h-2v2h-2v2h2v2h2v-2h2v-2z"/>
+                                                    </svg>
+                                                </div>
+                                            {% endif %}
+                                        </a>
+                                    {% endfor %}
+                                    {% if albumCount > 3 %}
+                                        <div class="genre-album-more">+{{ albumCount - 3 }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% else %}
+                            <div class="genre-empty-state">
+                                <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor" opacity="0.3">
+                                    <path d="M6 3h12v2H6V3zm0 16H4V5H2v14c0 1.1.9 2 2 2h2v-2zm14 0h2V5h-2v14zm-4-8h-2v-2h-2v2h-2v2h2v2h2v-2h2v-2z"/>
+                                </svg>
+                                <p>No albums yet</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="genre-card-footer" onclick="event.stopPropagation();">
+                        <a href="{{ path('app_genre_show', {'id': genre.id}) }}" class="genre-view-btn">
+                            <span>View Genre</span>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/>
+                            </svg>
+                        </a>
+                        {% if is_granted('ROLE_MODERATOR') %}
+                            <div class="genre-admin-actions">
+                                <a href="{{ path('app_genre_edit', {'id': genre.id}) }}" class="genre-action-link" title="Edit">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
+                                    </svg>
+                                </a>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="no-results">
+            <div class="no-results-icon">
+                <svg width="80" height="80" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                </svg>
+            </div>
+            <h3>No genres found</h3>
+            <p>Try adjusting your search or create a new genre to get started.</p>
+        </div>
+    {% endif %}
+
+    {% if pagination|length > 0 %}
+        <div class="pagination-wrapper">
+            {{ knp_pagination_render(pagination, null, {}, {
+                'firstPageText': '',
+                'lastPageText': '',
+                'prevMessage': '<',
+                'nextMessage': '>'
+            }) }}
+        </div>
+    {% endif %}
+
+    {% if is_granted('ROLE_MODERATOR') %}
+        <div class="create-action">
+            <a href="{{ path('app_genre_new') }}" class="btn btn-primary">Create New Genre</a>
+        </div>
+    {% endif %}
+{% endblock %}

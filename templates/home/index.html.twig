@@ -1,0 +1,192 @@
+{% extends 'base.html.twig' %}
+{% set body_class = 'home-page' %}
+
+{% block title %}Welcome to Album Reviewer{% endblock %}
+
+{% block body %}
+    <div class="hero">
+        <div class="hero-icon">🎵</div>
+        <h1 class="hero-title">
+            Welcome to <span class="hero-highlight">Album Reviewer</span>
+        </h1>
+        <p class="hero-subtitle">
+            Discover, rate and share your favourite albums.
+        </p>
+        <div class="hero-actions">
+            <a class="btn btn-primary" href="{{ path('app_album_index') }}">
+                Browse Albums
+            </a>
+            {% if app.user %}
+                <a class="btn btn-secondary" href="{{ path('app_album_new') }}">
+                    Create New Album
+                </a>
+            {% else %}
+                <a class="btn btn-secondary" href="{{ path('app_login') }}">
+                    Log In
+                </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="home-widgets">
+        <!-- Top Rated Albums Widget -->
+        {% if topAlbums|length > 0 %}
+        <section class="widget-section">
+            <div class="widget-header">
+                <div class="widget-title-group">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" class="widget-icon">
+                        <path d="M6 3h12v2H6V3zm0 16H4V5H2v14c0 1.1.9 2 2 2h2v-2zm14 0h2V5h-2v14zm-4-8h-2v-2h-2v2h-2v2h2v2h2v-2h2v-2z"/>
+                    </svg>
+                    <div>
+                        <h2 class="widget-title">Top Rated Albums</h2>
+                        <p class="widget-subtitle">Highest rated albums by our community</p>
+                    </div>
+                </div>
+                <a href="{{ path('app_album_index', {'rating': 5}) }}" class="widget-link">
+                    View All
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/>
+                    </svg>
+                </a>
+            </div>
+            <div class="widget-grid">
+                {% for album in topAlbums %}
+                    {% set rating = albumRatings[album.id].rating %}
+                    {% set reviewCount = albumRatings[album.id].count %}
+                    <a href="{{ path('app_album_show', {'id': album.id}) }}" class="widget-card">
+                        <div class="widget-card-header">
+                            <div class="widget-card-badge">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                                </svg>
+                                <span>{{ rating }}/5</span>
+                            </div>
+                        </div>
+                        <div class="widget-card-content">
+                            <h3 class="widget-card-title">{{ album.title }}</h3>
+                            <p class="widget-card-subtitle">{{ album.artist }}</p>
+                            {% if album.genre %}
+                                <span class="widget-card-tag">{{ album.genre.name }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="widget-card-footer">
+                            <span class="widget-card-meta">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/>
+                                </svg>
+                                {{ reviewCount }} review{{ reviewCount != 1 ? 's' : '' }}
+                            </span>
+                        </div>
+                    </a>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
+        <!-- Top Rated Tracks Widget -->
+        {% if topTracks|length > 0 %}
+        <section class="widget-section">
+            <div class="widget-header">
+                <div class="widget-title-group">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" class="widget-icon">
+                        <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+                    </svg>
+                    <div>
+                        <h2 class="widget-title">Top Rated Tracks</h2>
+                        <p class="widget-subtitle">Most loved tracks from the community</p>
+                    </div>
+                </div>
+                <a href="{{ path('app_track_index', {'rating': 5}) }}" class="widget-link">
+                    View All
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/>
+                    </svg>
+                </a>
+            </div>
+            <div class="widget-grid">
+                {% for track in topTracks %}
+                    {% set rating = trackRatings[track.id].rating %}
+                    {% set reviewCount = trackRatings[track.id].count %}
+                    <a href="{{ path('app_track_show', {'id': track.id}) }}" class="widget-card">
+                        <div class="widget-card-header">
+                            <div class="widget-card-badge">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                                </svg>
+                                <span>{{ rating }}/5</span>
+                            </div>
+                        </div>
+                        <div class="widget-card-content">
+                            <h3 class="widget-card-title">{{ track.title }}</h3>
+                            <p class="widget-card-subtitle">{{ track.album.artist }}</p>
+                            {% if track.album %}
+                                <span class="widget-card-tag">{{ track.album.title }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="widget-card-footer">
+                            <span class="widget-card-meta">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/>
+                                </svg>
+                                {{ reviewCount }} review{{ reviewCount != 1 ? 's' : '' }}
+                            </span>
+                        </div>
+                    </a>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
+        <!-- Top Rated Genres Widget -->
+        {% if topGenres|length > 0 %}
+        <section class="widget-section">
+            <div class="widget-header">
+                <div class="widget-title-group">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" class="widget-icon">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                    </svg>
+                    <div>
+                        <h2 class="widget-title">Top Rated Genres</h2>
+                        <p class="widget-subtitle">Most popular genres by average rating</p>
+                    </div>
+                </div>
+                <a href="{{ path('app_genre_index') }}" class="widget-link">
+                    View All
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/>
+                    </svg>
+                </a>
+            </div>
+            <div class="widget-grid">
+                {% for genre in topGenres %}
+                    {% set rating = genreRatings[genre.id].rating %}
+                    {% set reviewCount = genreRatings[genre.id].count %}
+                    {% set albumCount = genreRatings[genre.id].albumCount %}
+                    <a href="{{ path('app_genre_show', {'id': genre.id}) }}" class="widget-card">
+                        <div class="widget-card-header">
+                            <div class="widget-card-badge">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                                </svg>
+                                <span>{{ rating }}/5</span>
+                            </div>
+                        </div>
+                        <div class="widget-card-content">
+                            <h3 class="widget-card-title">{{ genre.name }}</h3>
+                            <p class="widget-card-subtitle">{{ albumCount }} album{{ albumCount != 1 ? 's' : '' }}</p>
+                        </div>
+                        <div class="widget-card-footer">
+                            <span class="widget-card-meta">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/>
+                                </svg>
+                                {{ reviewCount }} review{{ reviewCount != 1 ? 's' : '' }}
+                            </span>
+                        </div>
+                    </a>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+    </div>
+{% endblock %}

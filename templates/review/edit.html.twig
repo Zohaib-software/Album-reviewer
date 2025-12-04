@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Edit Review{% endblock %}
+
+{% block body %}
+    <div class="form-page-container">
+        <div class="form-page-header">
+            <h1>Edit Review</h1>
+            <a href="{{ path('app_review_show', {'id': review.id}) }}" class="back-link">← Back to Review</a>
+        </div>
+
+        <div class="form-wrapper">
+            {{ include('review/_form.html.twig', {'button_label': 'Update Review'}) }}
+        </div>
+    </div>
+{% endblock %}

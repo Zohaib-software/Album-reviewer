@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Edit Track{% endblock %}
+
+{% block body %}
+    <div class="form-page-container">
+        <div class="form-page-header">
+            <h1>Edit Track</h1>
+            <a href="{{ path('app_track_index') }}" class="back-link">← Back to Tracks</a>
+        </div>
+
+        <div class="form-wrapper">
+            {{ include('track/_form.html.twig') }}
+        </div>
+    </div>
+{% endblock %}
+

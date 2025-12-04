@@ -1,0 +1,23 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Edit Album{% endblock %}
+
+{% block body %}
+    <div class="form-page-container">
+        <div class="form-page-header">
+            <h1>Edit Album</h1>
+            <a href="{{ path('app_album_show', {'id': album.id}) }}" class="back-link">← Back to Album</a>
+        </div>
+
+        <div class="form-wrapper">
+            {{ include('album/_form.html.twig', {
+                form: form,
+                album: album,
+                button_label: 'Update Album',
+                allTracks: allTracks|default([]),
+                currentAlbumTrackIds: currentAlbumTrackIds|default([]),
+                allGenres: allGenres|default([])
+            }) }}
+        </div>
+    </div>
+{% endblock %}

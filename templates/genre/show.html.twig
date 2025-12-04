@@ -1,0 +1,76 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ genre.name }}{% endblock %}
+
+{% block body %}
+    <div class="genre-show-page">
+        <div class="genre-show-header">
+            <a href="{{ path('app_genre_index') }}" class="back-link">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="margin-right: 8px;">
+                    <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+                </svg>
+                Back to Genres
+            </a>
+            <div class="genre-show-title-section">
+                <div class="genre-show-icon">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                    </svg>
+                </div>
+                <div class="genre-show-title-content">
+                    <h1>{{ genre.name }}</h1>
+                    <p class="genre-show-subtitle">Explore albums and tracks in this genre</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="genre-show-stats">
+            <div class="genre-stat-card">
+                <div class="genre-stat-icon">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M6 3h12v2H6V3zm0 16H4V5H2v14c0 1.1.9 2 2 2h2v-2zm14 0h2V5h-2v14zm-4-8h-2v-2h-2v2h-2v2h2v2h2v-2h2v-2z"/>
+                    </svg>
+                </div>
+                <div class="genre-stat-content">
+                    <div class="genre-stat-value">{{ albumCount }}</div>
+                    <div class="genre-stat-label">Album{{ albumCount != 1 ? 's' : '' }}</div>
+                </div>
+            </div>
+            <div class="genre-stat-card">
+                <div class="genre-stat-icon">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+                    </svg>
+                </div>
+                <div class="genre-stat-content">
+                    <div class="genre-stat-value">{{ totalTracks }}</div>
+                    <div class="genre-stat-label">Track{{ totalTracks != 1 ? 's' : '' }}</div>
+                </div>
+            </div>
+        </div>
+
+        {% if is_granted('ROLE_MODERATOR') %}
+            <div class="genre-admin-section">
+                <div class="form-wrapper">
+                    <h3>Admin Information</h3>
+                    <table class="table">
+                        <tbody>
+                            <tr>
+                                <th>Slug</th>
+                                <td>{{ genre.slug }}</td>
+                            </tr>
+                            <tr>
+                                <th>Name</th>
+                                <td>{{ genre.name }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="album-show-actions">
+                        <a href="{{ path('app_genre_edit', {'id': genre.id}) }}" class="btn btn-primary">Edit Genre</a>
+                        {{ include('genre/_delete_form.html.twig') }}
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

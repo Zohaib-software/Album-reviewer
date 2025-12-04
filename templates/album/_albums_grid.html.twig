@@ -1,0 +1,53 @@
+<div class="albums-grid">
+    {% for album in pagination %}
+        <div class="album-card">
+            <div class="album-card-image">
+                <img src="{{ asset(album.coverImage) }}" alt="{{ album.title }}">
+            </div>
+            <div class="album-card-content">
+                <h3>{{ album.title }}</h3>
+                <p class="album-artist">{{ album.artist }}</p>
+                {% set genre = album.getGenre() %}
+                <p class="album-genre">{% if genre %}{{ genre.getName() }}{% else %}No Genre{% endif %}</p>
+                {% if album.getAverageRating() is not null %}
+                    {% set avgRatingRaw = album.getAverageRating() %}
+                    {% set avgRating = avgRatingRaw|round %}
+                    {% set avgRating = min(avgRating, 5.0) %}
+                    <div class="album-card-rating">
+                        <div class="rating-stars-small">
+                            {% for i in 1..5 %}
+                                {% if i <= avgRating %}
+                                    <span class="star-small filled">★</span>
+                                {% else %}
+                                    <span class="star-small">★</span>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                        <span class="rating-value-small">{{ avgRating|rating_format }}</span>
+                    </div>
+                {% endif %}
+                <div class="album-actions">
+                    <a href="{{ path('app_album_show', {'id': album.id}) }}" class="btn btn-primary">View</a>
+                    {% set albumUser = album.getUser() %}
+                    {% if app.user and albumUser and (albumUser.getId() == app.user.id or is_granted('ROLE_MODERATOR')) %}
+                        <a href="{{ path('app_album_edit', {'id': album.id}) }}" class="btn btn-secondary">Edit</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="no-results">
+            <p>No albums found.</p>
+        </div>
+    {% endfor %}
+</div>
+
+<div class="pagination-wrapper">
+    {{ knp_pagination_render(pagination, null, {}, {
+        'firstPageText': '',
+        'lastPageText': '',
+        'prevMessage': '<',
+        'nextMessage': '>'
+    }) }}
+</div>
+

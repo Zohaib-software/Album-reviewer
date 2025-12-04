@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}New Album{% endblock %}
+
+{% block body %}
+    <div class="form-page-container">
+        <div class="form-page-header">
+            <h1>Create New Album</h1>
+            <a href="{{ path('app_album_index') }}" class="back-link">← Back to Albums</a>
+        </div>
+
+        <div class="form-wrapper">
+            {{ include('album/_form.html.twig', {
+                allTracks: allTracks|default([]),
+                currentAlbumTrackIds: currentAlbumTrackIds|default([]),
+                allGenres: allGenres|default([])
+            }) }}
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Rate Limit Exceeded{% endblock %}
+
+{% block body %}
+<div class="error-container" style="max-width: 600px; margin: 2rem auto; padding: 2rem; text-align: center;">
+    <h1 style="color: #1db954; margin-bottom: 1rem;">Too Many Requests</h1>
+    <p style="margin-bottom: 1rem; color: #b3b3b3;">You have exceeded the rate limit for this action. Please try again later.</p>
+    {% if retryAfter %}
+        <p style="margin-bottom: 2rem; color: #b3b3b3;">You can try again in {{ retryAfter }} seconds.</p>
+    {% endif %}
+    <a href="{{ path('app_home') }}" class="btn btn-primary" style="display: inline-block; padding: 0.75rem 2rem; background-color: #1db954; color: white; text-decoration: none; border-radius: 4px; transition: background-color 0.2s;">Return Home</a>
+</div>
+{% endblock %}
+
