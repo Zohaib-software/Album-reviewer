@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Entity;
 
 use App\Repository\RequestLogRepository;
@@ -62,6 +64,7 @@ class RequestLog
     public function setMethod(string $method): static
     {
         $this->method = $method;
+
         return $this;
     }
 
@@ -73,6 +76,7 @@ class RequestLog
     public function setEndpoint(string $endpoint): static
     {
         $this->endpoint = mb_substr($endpoint, 0, 500);
+
         return $this;
     }
 
@@ -84,6 +88,7 @@ class RequestLog
     public function setIpAddress(string $ipAddress): static
     {
         $this->ipAddress = $ipAddress;
+
         return $this;
     }
 
@@ -95,6 +100,7 @@ class RequestLog
     public function setStatusCode(int $statusCode): static
     {
         $this->statusCode = $statusCode;
+
         return $this;
     }
 
@@ -106,6 +112,7 @@ class RequestLog
     public function setResponseTime(int $responseTime): static
     {
         $this->responseTime = $responseTime;
+
         return $this;
     }
 
@@ -117,6 +124,7 @@ class RequestLog
     public function setCreatedAt(\DateTimeImmutable $createdAt): static
     {
         $this->createdAt = $createdAt;
+
         return $this;
     }
 
@@ -128,6 +136,7 @@ class RequestLog
     public function setUser(?User $user): static
     {
         $this->user = $user;
+
         return $this;
     }
 
@@ -139,13 +148,14 @@ class RequestLog
     public function setUserAgent(?string $userAgent): static
     {
         $this->userAgent = $userAgent ? mb_substr($userAgent, 0, 500) : null;
+
         return $this;
     }
 
     public function getStatusCodeCategory(): string
     {
         $code = $this->statusCode;
-        
+
         if ($code >= 200 && $code < 300) {
             return 'success';
         } elseif ($code >= 300 && $code < 400) {
@@ -155,8 +165,7 @@ class RequestLog
         } elseif ($code >= 500) {
             return 'error';
         }
-        
+
         return 'info';
     }
 }
-

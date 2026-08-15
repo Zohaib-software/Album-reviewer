@@ -16,11 +16,74 @@
         <div class="form-wrapper">
             {% if itemType == 'album' %}
                 <p><strong>Reviewing:</strong> {{ item.title }} by {{ item.artist }}</p>
+                {% if musicBrainzAlbum is defined and musicBrainzAlbum and musicBrainzAlbum.error is not defined %}
+                    <div class="musicbrainz-review-card">
+                        <h2>MusicBrainz</h2>
+                        <p class="mb-meta"><strong>Release group:</strong> {{ musicBrainzAlbum.title ?? item.title }}</p>
+                        <p class="mb-meta"><strong>Artist credit:</strong> {{ musicBrainzAlbum.artist ?? item.artist }}</p>
+                        {% if musicBrainzAlbum.first_release_date %}
+                            <p class="mb-meta"><strong>First release date:</strong> {{ musicBrainzAlbum.first_release_date }}</p>
+                        {% endif %}
+                        {% if item.musicbrainzReleaseGroupId %}
+                            <p class="mb-meta"><strong>MBID:</strong> {{ item.musicbrainzReleaseGroupId }}</p>
+                        {% endif %}
+                        {% if musicBrainzReleases is defined and musicBrainzReleases|length > 0 %}
+                            <p class="mb-meta"><strong>Releases in this group (sample):</strong></p>
+                            <ul class="mb-releases-list">
+                                {% for rel in musicBrainzReleases|slice(0, 5) %}
+                                    <li>{{ rel.title }}{% if rel.date %} ({{ rel.date }}){% endif %}{% if rel.country %} — {{ rel.country }}{% endif %}</li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                    </div>
+                {% endif %}
             {% else %}
-                <p><strong>Reviewing:</strong> {{ item.title }} (from {{ item.album.title }})</p>
+                {% if item.album %}
+                    <p><strong>Reviewing:</strong> {{ item.title }} (from {{ item.album.title }})</p>
+                    {% if musicBrainzAlbum is defined and musicBrainzAlbum and musicBrainzAlbum.error is not defined %}
+                        <div class="musicbrainz-review-card">
+                            <h2>MusicBrainz (album)</h2>
+                            <p class="mb-meta"><strong>Track:</strong> {{ item.title }}</p>
+                            <p class="mb-meta"><strong>Release group:</strong> {{ musicBrainzAlbum.title ?? item.album.title }}</p>
+                            <p class="mb-meta"><strong>Artist credit:</strong> {{ musicBrainzAlbum.artist ?? item.album.artist }}</p>
+                            {% if musicBrainzAlbum.first_release_date %}
+                                <p class="mb-meta"><strong>First release date:</strong> {{ musicBrainzAlbum.first_release_date }}</p>
+                            {% endif %}
+                            {% if item.album.musicbrainzReleaseGroupId %}
+                                <p class="mb-meta"><strong>MBID:</strong> {{ item.album.musicbrainzReleaseGroupId }}</p>
+                            {% endif %}
+                            {% if musicBrainzReleases is defined and musicBrainzReleases|length > 0 %}
+                                <p class="mb-meta"><strong>Releases in this group (sample):</strong></p>
+                                <ul class="mb-releases-list">
+                                    {% for rel in musicBrainzReleases|slice(0, 5) %}
+                                        <li>{{ rel.title }}{% if rel.date %} ({{ rel.date }}){% endif %}{% if rel.country %} — {{ rel.country }}{% endif %}</li>
+                                    {% endfor %}
+                                </ul>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <p><strong>Reviewing:</strong> {{ item.title }}{% if item.artistDisplay %} <span class="review-standalone-artist">— {{ item.artistDisplay }}</span>{% endif %}</p>
+                    {% if musicBrainzRecording is defined and musicBrainzRecording and musicBrainzRecording.error is not defined %}
+                        <div class="musicbrainz-review-card">
+                            <h2>MusicBrainz (recording)</h2>
+                            <p class="mb-meta"><strong>Title:</strong> {{ musicBrainzRecording.title ?? item.title }}</p>
+                            <p class="mb-meta"><strong>Artist credit:</strong> {{ musicBrainzRecording.artist ?? item.artistDisplay ?? '—' }}</p>
+                            {% if musicBrainzRecording.duration %}
+                                <p class="mb-meta"><strong>Length:</strong> {{ musicBrainzRecording.duration }}</p>
+                            {% endif %}
+                            {% if item.musicbrainzRecordingId %}
+                                <p class="mb-meta"><strong>Recording MBID:</strong> {{ item.musicbrainzRecordingId }}</p>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                {% endif %}
             {% endif %}
             
-            {{ include('review/_form.html.twig') }}
+            {% set review_form_attr = itemType == 'album'
+                ? {'data-album-id': item.id, 'data-create-api-url': path('api_album_reviews_create', {id: item.id}), 'data-after-save-url': path('app_review_index')}
+                : {'data-track-id': item.id, 'data-create-api-url': path('api_track_reviews_create', {id: item.id}), 'data-after-save-url': path('app_review_index')} %}
+            {{ include('review/_form.html.twig', { form_extra_attr: review_form_attr }) }}
         </div>
     </div>
 {% endblock %}

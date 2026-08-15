@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Repository;
 
 use App\Entity\RequestLog;
@@ -47,7 +49,7 @@ class RequestLogRepository extends ServiceEntityRepository
 
         if (!empty($filters['endpoint'])) {
             $qb->andWhere('rl.endpoint LIKE :endpoint')
-                ->setParameter('endpoint', '%' . $filters['endpoint'] . '%');
+                ->setParameter('endpoint', '%'.$filters['endpoint'].'%');
         }
 
         return $qb->getQuery()->getResult();
@@ -85,13 +87,13 @@ class RequestLogRepository extends ServiceEntityRepository
 
         if (!empty($filters['endpoint'])) {
             $qb->andWhere('rl.endpoint LIKE :endpoint')
-                ->setParameter('endpoint', '%' . $filters['endpoint'] . '%');
+                ->setParameter('endpoint', '%'.$filters['endpoint'].'%');
         }
 
         return (int) $qb->getQuery()->getSingleScalarResult();
     }
 
-    public function getStatistics(\DateTimeImmutable $from = null, \DateTimeImmutable $to = null): array
+    public function getStatistics(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null): array
     {
         $qb = $this->createQueryBuilder('rl');
 
@@ -134,7 +136,7 @@ class RequestLogRepository extends ServiceEntityRepository
     public function cleanOldLogs(int $days = 30): int
     {
         $date = new \DateTimeImmutable("-{$days} days");
-        
+
         return $this->createQueryBuilder('rl')
             ->delete()
             ->where('rl.createdAt < :date')
@@ -143,4 +145,3 @@ class RequestLogRepository extends ServiceEntityRepository
             ->execute();
     }
 }
-

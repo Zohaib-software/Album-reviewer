@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DataFixtures;
 
 use App\Entity\RequestLog;
@@ -14,22 +16,24 @@ class RequestLogFixtures extends Fixture implements DependentFixtureInterface
     private array $methods = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'];
 
     private array $endpoints = [
-        '/album',
-        '/album/new',
-        '/album/1',
-        '/album/1/edit',
-        '/track',
-        '/track/new',
-        '/track/1',
-        '/track/1/edit',
-        '/genre',
-        '/genre/new',
-        '/genre/1',
-        '/genre/1/edit',
-        '/review',
-        '/review/new',
-        '/review/1',
-        '/review/1/edit',
+        '/albums',
+        '/albums/new',
+        '/albums/1',
+        '/albums/1?mode=edit',
+        '/tracks',
+        '/tracks/new',
+        '/tracks/1',
+        '/tracks/1?mode=edit',
+        '/genres',
+        '/genres/new',
+        '/genres/1',
+        '/genres/1?mode=edit',
+        '/reviews',
+        '/reviews/suggestions',
+        '/albums/1/reviews',
+        '/tracks/1/reviews',
+        '/reviews/1',
+        '/reviews/1?mode=edit',
         '/admin',
         '/admin/logs',
         '/login',

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Repository;
 
 use App\Entity\Review;
@@ -13,7 +15,7 @@ class ReviewRepository extends ServiceEntityRepository
         parent::__construct($registry, Review::class);
     }
 
-    public function search(string $query = null, int $albumId = null, int $trackId = null, float $rating = null, int $userId = null, ?\DateTimeImmutable $dateFrom = null, ?\DateTimeImmutable $dateTo = null, string $sort = 'newest')
+    public function search(?string $query = null, ?int $albumId = null, ?int $trackId = null, ?float $rating = null, ?int $userId = null, ?\DateTimeImmutable $dateFrom = null, ?\DateTimeImmutable $dateTo = null, string $sort = 'newest')
     {
         $qb = $this->createQueryBuilder('r')
             ->leftJoin('r.user', 'u')
@@ -21,12 +23,12 @@ class ReviewRepository extends ServiceEntityRepository
 
         $needsAlbum = $query || $albumId;
         $needsTrack = $query || $trackId;
-        
+
         if ($needsAlbum) {
             $qb->leftJoin('r.album', 'a')
                 ->addSelect('a');
         }
-        
+
         if ($needsTrack) {
             $qb->leftJoin('r.track', 't')
                 ->addSelect('t');
@@ -42,7 +44,7 @@ class ReviewRepository extends ServiceEntityRepository
                 $conditions[] = 't.title LIKE :query';
             }
             $qb->andWhere(implode(' OR ', $conditions))
-                ->setParameter('query', '%' . $query . '%');
+                ->setParameter('query', '%'.$query.'%');
         }
 
         if ($albumId) {
@@ -55,7 +57,7 @@ class ReviewRepository extends ServiceEntityRepository
                 ->setParameter('trackId', $trackId);
         }
 
-        if ($rating !== null) {
+        if (null !== $rating) {
             $roundedRating = (int) round($rating);
             $qb->andWhere('r.rating = :rating')
                 ->setParameter('rating', (float) $roundedRating);

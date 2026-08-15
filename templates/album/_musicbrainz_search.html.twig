@@ -1,0 +1,19 @@
+<div id="musicbrainz-search" class="musicbrainz-panel"
+     data-search-url="{{ path('api_v1_releases_list') }}"
+     data-detail-url="{{ path('api_v1_releases_show', {mbid: '__MBID__'}) }}"
+     aria-labelledby="musicbrainz-album-search-heading">
+    <h2 class="musicbrainz-heading" id="musicbrainz-album-search-heading">Look up album (MusicBrainz)</h2>
+    <p class="musicbrainz-help" id="musicbrainz-album-search-help">Search and pick a result to fill title, artist, first release date, MusicBrainz ID, show a cover preview (Cover Art Archive), and load the track list into the form below.</p>
+    <div class="mb-search-row">
+        <input type="text" class="form-control mb-query" placeholder="e.g. Abbey Road or artist + album" autocomplete="off" aria-labelledby="musicbrainz-album-search-heading" aria-describedby="musicbrainz-album-search-help">
+        <button type="button" class="btn btn-secondary mb-search-btn" aria-label="Search MusicBrainz for albums">Search</button>
+    </div>
+    <div id="mb-form-preview" class="mb-form-preview" hidden>
+        <p class="mb-form-preview-label">Album cover (Cover Art Archive)</p>
+        <div class="mb-form-preview-cover-wrap">
+            {# eager: lazy + hidden parent prevents load/onload, so preview never appeared #}
+            <img id="mb-form-cover-preview-img" class="mb-form-cover-preview-img" src="" alt="" width="220" height="220" loading="eager" decoding="sync">
+        </div>
+    </div>
+    <div class="mb-results" role="region" aria-live="polite" aria-busy="false" aria-label="MusicBrainz search results"></div>
+</div>

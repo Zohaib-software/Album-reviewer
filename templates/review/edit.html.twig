@@ -10,7 +10,27 @@
         </div>
 
         <div class="form-wrapper">
-            {{ include('review/_form.html.twig', {'button_label': 'Update Review'}) }}
+            {% set review_form_attr = {
+                'data-review-id': review.id,
+                'data-after-save-url': path('app_review_index')
+            } %}
+            {% if review.album %}
+                {% set review_form_attr = review_form_attr|merge({
+                    'data-album-id': review.album.id,
+                    'data-update-api-url': path('api_album_reviews_update', { albumId: review.album.id, id: review.id }),
+                }) %}
+            {% elseif review.track %}
+                {% set review_form_attr = review_form_attr|merge({
+                    'data-track-id': review.track.id,
+                    'data-update-api-url': path('api_track_reviews_update', { trackId: review.track.id, id: review.id }),
+                }) %}
+            {% endif %}
+            {{ include('review/_form.html.twig', {
+                button_label: 'Update Review',
+                form_extra_attr: review_form_attr,
+                form_action: path('app_review_update', {id: review.id}),
+                form_method: 'PUT'
+            }) }}
         </div>
     </div>
 {% endblock %}

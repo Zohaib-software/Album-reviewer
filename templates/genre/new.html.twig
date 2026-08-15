@@ -10,7 +10,7 @@
         </div>
 
         <div class="form-wrapper">
-            {{ include('genre/_form.html.twig') }}
+            {{ include('genre/_form.html.twig', { form_action: path('app_genre_create') }) }}
         </div>
     </div>
 {% endblock %}

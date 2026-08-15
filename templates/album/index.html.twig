@@ -27,7 +27,8 @@
     <div class="search-bar-container">
         <form method="get" action="{{ path('app_album_index') }}" class="search-form">
             <div class="search-input-wrapper">
-                <input type="text" name="q" placeholder="Search albums..." value="{{ currentQuery }}" class="search-input">
+                <label for="album-search-input" class="visually-hidden">Search albums</label>
+                <input type="text" name="q" id="album-search-input" placeholder="Search albums..." value="{{ currentQuery }}" class="search-input">
                 <button type="button" class="filter-toggle-btn" id="filterToggleBtn" aria-label="Open filters">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z"/>
@@ -96,12 +97,12 @@
                 </select>
             </div>
             <div class="filter-group">
-                <label>Date From</label>
-                <input type="date" name="dateFrom" value="{{ currentDateFrom }}">
+                <label for="album-date-from">Date From</label>
+                <input type="date" name="dateFrom" id="album-date-from" value="{{ currentDateFrom }}">
             </div>
             <div class="filter-group">
-                <label>Date To</label>
-                <input type="date" name="dateTo" value="{{ currentDateTo }}">
+                <label for="album-date-to">Date To</label>
+                <input type="date" name="dateTo" id="album-date-to" value="{{ currentDateTo }}">
             </div>
             <div class="filter-group">
                 <label>Sort By</label>
@@ -123,9 +124,9 @@
 
     <div class="albums-grid">
         {% for album in pagination %}
-            <div class="album-card" onclick="window.location.href='{{ path('app_album_show', {'id': album.id}) }}'" style="cursor: pointer;">
+            <div class="album-card" tabindex="0" role="link" onclick="window.location.href='{{ path('app_album_show', {'id': album.id}) }}'" onkeydown="if(event.key==='Enter') window.location.href='{{ path('app_album_show', {'id': album.id}) }}'" style="cursor: pointer;">
                 <div class="album-card-image">
-                    <img src="{{ asset(album.coverImage) }}" alt="{{ album.title }}" loading="lazy" decoding="async">
+                    <img src="{{ album.coverImage|cover_src }}" alt="{{ album.title }}" loading="lazy" decoding="async">
                 </div>
                 <div class="album-card-content">
                     <h3>{{ album.title }}</h3>
@@ -153,7 +154,7 @@
                         <a href="{{ path('app_album_show', {'id': album.id}) }}" class="btn btn-primary">View</a>
                         {% set albumUser = album.getUser() %}
                         {% if app.user and albumUser and (albumUser.getId() == app.user.id or is_granted('ROLE_MODERATOR')) %}
-                            <a href="{{ path('app_album_edit', {'id': album.id}) }}" class="btn btn-secondary">Edit</a>
+                            <a href="{{ path('app_album_show', {'id': album.id, 'mode': 'edit'}) }}" class="btn btn-secondary">Edit</a>
                         {% endif %}
                     </div>
                 </div>

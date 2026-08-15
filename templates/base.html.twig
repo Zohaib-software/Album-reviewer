@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
     <head>
         <meta charset="UTF-8">
         <title>{% block title %}Welcome!{% endblock %}</title>
-        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>⚫️</text><text y=%221.3em%22 x=%220.2em%22 font-size=%2276%22 fill=%22%23fff%22>sf</text></svg>">
+        <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+        <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
         {% block javascripts %}
@@ -13,8 +14,11 @@
     <body class="{{ body_class|default('') }}">
         <!-- SIDEBAR -->
         <aside class="sidebar">
-            <div class="sidebar-logo">Album Reviewer</div>
-            
+            <div class="sidebar-brand">
+                <div class="sidebar-logo">Album Reviewer</div>
+            </div>
+
+            <nav class="sidebar-nav-wrap" aria-label="Main navigation">
             <ul class="sidebar-nav">
                 <li>
                     <a href="{{ path('app_home') }}" class="{{ app.request.attributes.get('_route') == 'app_home' ? 'active' : '' }}">
@@ -47,21 +51,37 @@
                     </a>
                 </li>
                 {% if is_granted('ROLE_MODERATOR') %}
+                {% set _nav_route = app.request.attributes.get('_route') %}
+                {% set admin_nav_open = _nav_route == 'admin' or 'admin_request_logs' in _nav_route or _nav_route == 'admin_api_tools' %}
                 <li>
-                    <a href="{{ path('admin') }}" class="{{ app.request.attributes.get('_route') == 'admin' ? 'active' : '' }}">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>
-                        <span>Admin Panel</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="{{ path('admin_request_logs_index') }}" class="{{ 'admin_request_logs' in app.request.attributes.get('_route') ? 'active' : '' }}">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
-                        <span>Request Logs</span>
-                    </a>
+                    <details class="sidebar-nav-group{{ admin_nav_open ? ' sidebar-nav-group--child-active' : '' }}"{{ admin_nav_open ? ' open' : '' }}>
+                        <summary class="sidebar-nav-summary">
+                            <span class="sidebar-nav-summary-main">
+                                <svg class="sidebar-nav-summary-icon" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>
+                                <span>Admin</span>
+                            </span>
+                            <svg class="sidebar-nav-summary-chevron" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></svg>
+                        </summary>
+                        <ul class="sidebar-nav-sub">
+                            <li>
+                                <a href="{{ path('admin') }}" class="{{ _nav_route == 'admin' ? 'active' : '' }}">Admin Panel</a>
+                            </li>
+                            <li>
+                                <a href="{{ path('admin_request_logs_index') }}" class="{{ 'admin_request_logs' in _nav_route ? 'active' : '' }}">Request Logs</a>
+                            </li>
+                            {% if is_granted('ROLE_ADMIN') %}
+                            <li>
+                                <a href="{{ path('admin_api_tools') }}" class="{{ _nav_route == 'admin_api_tools' ? 'active' : '' }}">API Tools</a>
+                            </li>
+                            {% endif %}
+                        </ul>
+                    </details>
                 </li>
                 {% endif %}
             </ul>
+            </nav>
 
+            <div class="sidebar-footer">
             <div class="sidebar-divider"></div>
 
             <div class="sidebar-user">
@@ -84,6 +104,7 @@
                         <a href="{{ path('app_register') }}">Register</a>
                     </div>
                 {% endif %}
+            </div>
             </div>
         </aside>
 

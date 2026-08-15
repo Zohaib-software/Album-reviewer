@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Repository;
 
 use App\Entity\Album;
@@ -13,7 +15,7 @@ class AlbumRepository extends ServiceEntityRepository
         parent::__construct($registry, Album::class);
     }
 
-    public function search(string $query = null, int $genreId = null, int $userId = null, string $artist = null, float $rating = null, ?\DateTimeImmutable $dateFrom = null, ?\DateTimeImmutable $dateTo = null, string $sort = 'newest')
+    public function search(?string $query = null, ?int $genreId = null, ?int $userId = null, ?string $artist = null, ?float $rating = null, ?\DateTimeImmutable $dateFrom = null, ?\DateTimeImmutable $dateTo = null, string $sort = 'newest')
     {
         $qb = $this->createQueryBuilder('a')
             ->leftJoin('a.genre', 'g')
@@ -25,7 +27,7 @@ class AlbumRepository extends ServiceEntityRepository
         if ($query) {
             $qb->leftJoin('a.tracks', 't')
                 ->andWhere('a.title LIKE :query OR a.artist LIKE :query OR t.title LIKE :query')
-                ->setParameter('query', '%' . $query . '%')
+                ->setParameter('query', '%'.$query.'%')
                 ->distinct();
         }
 
@@ -54,7 +56,7 @@ class AlbumRepository extends ServiceEntityRepository
                 ->setParameter('dateTo', $dateTo);
         }
 
-        if ($rating !== null) {
+        if (null !== $rating) {
             $qb->leftJoin('a.reviews', 'r_rating')
                 ->addSelect('r_rating');
         }
@@ -135,18 +137,20 @@ class AlbumRepository extends ServiceEntityRepository
         foreach ($results as $result) {
             $ratingsMap[$result['id']] = [
                 'avgRating' => (float) $result['avgRating'],
-                'reviewCount' => (int) $result['reviewCount']
+                'reviewCount' => (int) $result['reviewCount'],
             ];
         }
 
-        usort($albums, function($a, $b) use ($ratingsMap) {
+        usort($albums, function ($a, $b) use ($ratingsMap) {
             $ratingA = $ratingsMap[$a->getId()]['avgRating'] ?? 0;
             $ratingB = $ratingsMap[$b->getId()]['avgRating'] ?? 0;
             if ($ratingA === $ratingB) {
                 $countA = $ratingsMap[$a->getId()]['reviewCount'] ?? 0;
                 $countB = $ratingsMap[$b->getId()]['reviewCount'] ?? 0;
+
                 return $countB <=> $countA;
             }
+
             return $ratingB <=> $ratingA;
         });
 

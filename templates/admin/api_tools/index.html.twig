@@ -1,0 +1,124 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}API Tools{% endblock %}
+
+{% block javascripts %}
+    {% block importmap %}{{ importmap(['app', 'api-tools']) }}{% endblock %}
+{% endblock %}
+
+{% block body %}
+    <div class="api-tools-page">
+        {# Header #}
+        <div class="api-tools-header">
+            <div>
+                <h1>API Tools</h1>
+                <p class="api-tools-subtitle">REST explorer · Admin only · Uses the live application database</p>
+            </div>
+            <a href="{{ path('admin') }}" class="back-link">← Back to Admin</a>
+        </div>
+
+        {# Warning banner #}
+        <div class="api-tools-warning" role="alert">
+            <div class="api-tools-warning-dot"></div>
+            <span><strong>Live data.</strong> POST, PUT, and DELETE change real records. Prefer a disposable test account and IDs you can afford to modify.</span>
+        </div>
+
+        {# Stat cards #}
+        <div class="logs-stats">
+            <div class="stat-card stat-card--accent">
+                <div class="stat-row">
+                    <span class="stat-value" id="api-tools-stat-expiry">—</span>
+                    <span class="stat-label">Token Expiry</span>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-row">
+                    <span class="stat-value" id="api-tools-stat-auth">No token</span>
+                    <span class="stat-label">Auth Status</span>
+                </div>
+            </div>
+        </div>
+
+        {# Step 1 card #}
+        <div class="api-tools-card">
+            <div class="api-tools-section-num">Step 1</div>
+            <div class="api-tools-section-title">Get a Token</div>
+            <p class="api-tools-section-desc">
+                Request an OAuth2 access token with your account <strong>username</strong> and password (same as the API: not your email) via
+                <span class="code-tag">POST /api/v1/auth/token</span>.
+                On success, the token is stored in sessionStorage as
+                <span class="code-tag">oauth_access_token</span>
+                (with <span class="code-tag">oauth_refresh_token</span> and
+                <span class="code-tag">oauth_token_expiry</span> when provided).
+                You can use <strong>Request token</strong> below, or paste a bearer token manually in step 2 → Authorization.
+            </p>
+
+            <div class="filter-row">
+                <label class="api-tools-label" for="api-tools-username">Username</label>
+                <input type="text" id="api-tools-username" class="filter-input" autocomplete="username" placeholder="admin" spellcheck="false">
+            </div>
+            <div class="filter-row">
+                <label class="api-tools-label" for="api-tools-password">Password</label>
+                <input type="password" id="api-tools-password" class="filter-input" autocomplete="current-password">
+            </div>
+
+            <div class="api-tools-actions-row">
+                <button type="button" class="btn btn-primary" id="api-tools-request-token">Request token</button>
+                <button type="button" class="btn btn-secondary" id="api-tools-clear-token">Clear token</button>
+            </div>
+
+            <div class="api-tools-token-status" id="api-tools-token-status" aria-live="polite">
+                <div class="api-tools-token-dot" id="api-tools-token-dot"></div>
+                <span id="api-tools-token-status-text"></span>
+            </div>
+            <p class="api-tools-token-error api-tools-text-error" id="api-tools-token-error" role="alert" hidden></p>
+        </div>
+
+        {# Step 2 card #}
+        <div class="api-tools-card">
+            <div class="api-tools-section-num">Step 2</div>
+            <div class="api-tools-section-title">Build &amp; Send Request</div>
+
+            <div class="filter-row">
+                <label class="api-tools-label" for="api-tools-preset">Preset</label>
+                <select id="api-tools-preset" class="filter-select" aria-describedby="api-tools-preset-hint"></select>
+            </div>
+            <p class="api-tools-hint" id="api-tools-preset-hint">A preset fills method, path, and JSON where needed. Everything remains editable.</p>
+
+            <div class="filter-row">
+                <label class="api-tools-label" for="api-tools-method">Method</label>
+                <select id="api-tools-method" class="filter-select">
+                    <option value="GET">GET</option>
+                    <option value="POST">POST</option>
+                    <option value="PUT">PUT</option>
+                    <option value="DELETE">DELETE</option>
+                </select>
+            </div>
+
+            <div class="filter-row">
+                <label class="api-tools-label" for="api-tools-path">Path</label>
+                <input type="text" id="api-tools-path" class="filter-input" placeholder="/api/v1/" spellcheck="false">
+            </div>
+
+            <div class="api-tools-section-title api-tools-section-title--spaced">Authorization</div>
+            <p class="api-tools-section-desc">Optional for public GET requests. Add a token to call the API as a signed-in user (paste raw token or full <span class="code-tag">Bearer …</span> line).</p>
+            <label class="visually-hidden" for="api-tools-auth">Bearer token</label>
+            <textarea id="api-tools-auth" class="filter-input api-tools-auth-textarea" rows="4" spellcheck="false" placeholder="Bearer …"></textarea>
+
+            <div class="api-tools-section-title api-tools-section-title--spaced">Request Body (JSON)</div>
+            <textarea id="api-tools-body" class="filter-input api-tools-json-editor" rows="12" spellcheck="false"></textarea>
+            <div id="api-tools-body-placeholder" class="api-tools-body-placeholder" hidden>
+                GET and DELETE do not send a body. Switch to POST or PUT to edit JSON.
+            </div>
+
+            <div class="api-tools-send-wrap">
+                <button type="button" class="btn btn-primary" id="api-tools-send">Send request</button>
+            </div>
+
+            <div class="api-tools-section-title api-tools-section-title--spaced">Response</div>
+            <p class="api-tools-response-meta" id="api-tools-response-meta" aria-live="polite"></p>
+            <pre class="api-tools-response" id="api-tools-response-pre" hidden><code id="api-tools-response-body" class="api-tools-json-highlight language-json"></code></pre>
+            <p class="api-tools-response-empty" id="api-tools-response-empty">Send a request to see the response here.</p>
+        </div>
+    </div>
+{% endblock %}

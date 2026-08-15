@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Service;
 
 use App\Repository\AlbumRepository;
@@ -11,7 +13,7 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Service for handling filter data retrieval and caching.
- * 
+ *
  * This service centralizes filter dropdown data fetching and caching logic
  * to eliminate duplication across controllers.
  */
@@ -24,7 +26,7 @@ class FilterService
         private readonly AlbumRepository $albumRepository,
         private readonly TrackRepository $trackRepository,
         private readonly GenreRepository $genreRepository,
-        private readonly UserRepository $userRepository
+        private readonly UserRepository $userRepository,
     ) {
     }
 
@@ -32,6 +34,7 @@ class FilterService
      * Gets filter data for album index page.
      *
      * @param Request $request The current request
+     *
      * @return array{genres: array, artists: array, users: array}
      */
     public function getAlbumFilterData(Request $request): array
@@ -51,6 +54,7 @@ class FilterService
      * Gets filter data for track index page.
      *
      * @param Request $request The current request
+     *
      * @return array{albums: array, artists: array, genres: array}
      */
     public function getTrackFilterData(Request $request): array
@@ -71,6 +75,7 @@ class FilterService
      * Gets filter data for review index page.
      *
      * @param Request $request The current request
+     *
      * @return array{albums: array, tracks: array, users: array}
      */
     public function getReviewFilterData(Request $request): array
@@ -90,6 +95,7 @@ class FilterService
      * Gets cached genres or fetches and caches them.
      *
      * @param string $cacheKey The cache key to use
+     *
      * @return array Array of Genre entities
      */
     private function getCachedGenres(string $cacheKey): array
@@ -110,6 +116,7 @@ class FilterService
      * Gets cached albums or fetches and caches them.
      *
      * @param string $cacheKey The cache key to use
+     *
      * @return array Array of Album entities
      */
     private function getCachedAlbums(string $cacheKey): array
@@ -135,6 +142,7 @@ class FilterService
      * Gets cached tracks or fetches and caches them.
      *
      * @param string $cacheKey The cache key to use
+     *
      * @return array Array of Track entities
      */
     private function getCachedTracks(string $cacheKey): array
@@ -160,7 +168,8 @@ class FilterService
      * Gets cached artists or fetches and caches them.
      *
      * @param string $cacheKey The cache key to use
-     * @param string $type Either 'album' or 'track'
+     * @param string $type     Either 'album' or 'track'
+     *
      * @return array Array of artist names
      */
     private function getCachedArtists(string $cacheKey, string $type): array
@@ -186,6 +195,7 @@ class FilterService
      * Gets cached users or fetches and caches them.
      *
      * @param string $cacheKey The cache key to use
+     *
      * @return array Array of User entities
      */
     private function getCachedUsers(string $cacheKey): array
@@ -235,4 +245,3 @@ class FilterService
             ->getResult();
     }
 }
-

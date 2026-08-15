@@ -9,6 +9,16 @@
             <a href="{{ path('app_album_show', {'id': album.id}) }}" class="back-link">← Back to Album</a>
         </div>
 
+        {% if album.musicbrainzReleaseGroupId %}
+            <div class="form-page-header mb-sync-actions" style="margin-bottom: 1rem;">
+                <form method="post" action="{{ path('app_album_imports') }}" class="inline-form">
+                    <input type="hidden" name="_token" value="{{ csrf_token('album_imports') }}">
+                    <input type="hidden" name="sync_album_id" value="{{ album.id }}">
+                    <button type="submit" class="btn btn-secondary">Sync cover &amp; tracks from MusicBrainz</button>
+                </form>
+            </div>
+        {% endif %}
+
         <div class="form-wrapper">
             {{ include('album/_form.html.twig', {
                 form: form,
@@ -16,7 +26,9 @@
                 button_label: 'Update Album',
                 allTracks: allTracks|default([]),
                 currentAlbumTrackIds: currentAlbumTrackIds|default([]),
-                allGenres: allGenres|default([])
+                allGenres: allGenres|default([]),
+                form_action: path('app_album_update', {id: album.id}),
+                form_method: 'PUT'
             }) }}
         </div>
     </div>

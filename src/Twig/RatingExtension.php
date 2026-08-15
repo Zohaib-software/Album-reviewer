@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Twig;
 
 use Twig\Extension\AbstractExtension;
@@ -16,12 +18,12 @@ class RatingExtension extends AbstractExtension
 
     public function formatRating(?float $rating): string
     {
-        if ($rating === null) {
+        if (null === $rating) {
             return 'N/A';
         }
 
         $rounded = round($rating); // Round to nearest integer
-        return (int)$rounded . '/5';
+
+        return (int) $rounded.'/5';
     }
 }
-

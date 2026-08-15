@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controller;
 
 use App\Entity\Review;
@@ -7,6 +9,8 @@ use App\Form\ReviewType;
 use App\Repository\ReviewRepository;
 use App\Service\AuthorizationService;
 use App\Service\FilterService;
+use App\Service\LastFmService;
+use App\Service\MusicApiService;
 use Doctrine\ORM\EntityManagerInterface;
 use Knp\Component\Pager\PaginatorInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -15,12 +19,14 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\RateLimiter;
 use Symfony\Component\Routing\Attribute\Route;
 
-#[Route('/review')]
+#[Route('/reviews')]
 final class ReviewController extends AbstractController
 {
     public function __construct(
         private readonly AuthorizationService $authorizationService,
-        private readonly FilterService $filterService
+        private readonly FilterService $filterService,
+        private readonly MusicApiService $musicApiService,
+        private readonly LastFmService $lastFmService,
     ) {
     }
 
@@ -29,14 +35,14 @@ final class ReviewController extends AbstractController
     public function index(
         ReviewRepository $reviewRepository,
         PaginatorInterface $paginator,
-        Request $request
+        Request $request,
     ): Response {
         $query = $request->query->get('q', '');
         $albumId = $request->query->getInt('album', 0);
         $trackId = $request->query->getInt('track', 0);
         $userId = $request->query->getInt('username', 0);
         $rating = $request->query->get('rating', '0');
-        $rating = $rating !== '0' ? (float) $rating : 0.0;
+        $rating = '0' !== $rating ? (float) $rating : 0.0;
         $dateFrom = $request->query->get('dateFrom') ? \DateTimeImmutable::createFromFormat('Y-m-d', $request->query->get('dateFrom')) : null;
         $dateTo = $request->query->get('dateTo') ? \DateTimeImmutable::createFromFormat('Y-m-d', $request->query->get('dateTo')) : null;
         $sort = $request->query->get('sort', 'newest');
@@ -60,10 +66,10 @@ final class ReviewController extends AbstractController
                 'sortDirectionParameterName' => '',
             ]
         );
-        
+
         $paginatedReviews = iterator_to_array($pagination);
         if (!empty($paginatedReviews)) {
-            $reviewIds = array_map(fn($review) => $review->getId(), $paginatedReviews);
+            $reviewIds = array_map(fn ($review) => $review->getId(), $paginatedReviews);
             $reviewRepository->createQueryBuilder('r')
                 ->leftJoin('r.album', 'a')
                 ->addSelect('a')
@@ -93,101 +99,89 @@ final class ReviewController extends AbstractController
         ]);
     }
 
-    #[Route('/new/album/{albumId}', name: 'app_review_new_album', methods: ['GET', 'POST'])]
-    #[RateLimiter(name: 'review_creation')]
-    public function newAlbum(Request $request, int $albumId, EntityManagerInterface $entityManager): Response
+    #[Route('/suggestions', name: 'app_review_suggestions', methods: ['GET'])]
+    #[RateLimiter(name: 'read_operations')]
+    public function suggestions(): Response
     {
         $this->authorizationService->requireAuthentication();
 
-        $albumRepository = $entityManager->getRepository(\App\Entity\Album::class);
-        $album = $albumRepository->find($albumId);
-        
-        if (!$album) {
-            throw $this->createNotFoundException('Album not found');
-        }
-
-        $review = new Review();
-        $review->setUser($this->authorizationService->getCurrentUser());
-        $review->setAlbum($album);
-
-        $form = $this->createForm(ReviewType::class, $review);
-        $form->handleRequest($request);
-
-        if ($form->isSubmitted() && $form->isValid()) {
-            $this->ensureReviewCreatedAt($review);
-            
-            $entityManager->persist($review);
-            $entityManager->flush();
-
-            return $this->redirectToRoute('app_album_show', ['id' => $album->getId()], Response::HTTP_SEE_OTHER);
-        }
-
-        return $this->render('review/new.html.twig', [
-            'review' => $review,
-            'form' => $form,
-            'item' => $album,
-            'itemType' => 'album',
-        ]);
-    }
-
-    #[Route('/new/track/{trackId}', name: 'app_review_new_track', methods: ['GET', 'POST'])]
-    #[RateLimiter(name: 'review_creation')]
-    public function newTrack(Request $request, int $trackId, EntityManagerInterface $entityManager): Response
-    {
-        $this->authorizationService->requireAuthentication();
-
-        $trackRepository = $entityManager->getRepository(\App\Entity\Track::class);
-        $track = $trackRepository->find($trackId);
-        
-        if (!$track) {
-            throw $this->createNotFoundException('Track not found');
-        }
-
-        $review = new Review();
-        $review->setUser($this->authorizationService->getCurrentUser());
-        $review->setTrack($track);
-
-        $form = $this->createForm(ReviewType::class, $review);
-        $form->handleRequest($request);
-
-        if ($form->isSubmitted() && $form->isValid()) {
-            $this->ensureReviewCreatedAt($review);
-            
-            $entityManager->persist($review);
-            $entityManager->flush();
-
-            return $this->redirectToRoute('app_track_show', ['id' => $track->getId()], Response::HTTP_SEE_OTHER);
-        }
-
-        return $this->render('review/new.html.twig', [
-            'review' => $review,
-            'form' => $form,
-            'item' => $track,
-            'itemType' => 'track',
+        return $this->render('review/pick.html.twig', [
+            'album_search_url' => $this->generateUrl('api_v1_releases_list'),
+            'recording_search_url' => $this->generateUrl('api_v1_recordings_list'),
         ]);
     }
 
     #[Route('/{id}', name: 'app_review_show', methods: ['GET'])]
     #[RateLimiter(name: 'read_operations')]
-    public function show(Review $review): Response
+    public function show(Request $request, Review $review): Response
     {
+        if ('edit' === $request->query->get('mode')) {
+            $this->authorizationService->requireReviewEditPermission($review);
+
+            $form = $this->createForm(ReviewType::class, $review);
+            $form->handleRequest($request);
+
+            return $this->render('review/edit.html.twig', [
+                'review' => $review,
+                'form' => $form,
+            ]);
+        }
+
+        $musicBrainzAlbum = null;
+        $musicBrainzReleases = [];
+        $album = $review->getAlbum();
+        if ($album && $album->getMusicbrainzReleaseGroupId()) {
+            $mbid = $album->getMusicbrainzReleaseGroupId();
+            $musicBrainzAlbum = $this->musicApiService->getAlbumDetails($mbid);
+            $musicBrainzReleases = $this->musicApiService->getAlbumReleases($mbid);
+        }
+
+        $musicBrainzRecording = null;
+        $track = $review->getTrack();
+        if ($track && $track->getMusicbrainzRecordingId()) {
+            $musicBrainzRecording = $this->musicApiService->getRecordingMetadata($track->getMusicbrainzRecordingId());
+        }
+
+        $lastFmArtist = [];
+        $lastFmSimilar = [];
+        $artistName = null;
+        if (null !== $album) {
+            $artistName = $album->getArtist();
+        }
+        if (null !== $track && null === $artistName) {
+            $artistName = $track->getArtistDisplay();
+            if ((null === $artistName || '' === $artistName) && null !== $track->getAlbum()) {
+                $artistName = $track->getAlbum()->getArtist();
+            }
+        }
+        if (null !== $artistName && '' !== $artistName) {
+            $lastFmArtist = $this->lastFmService->getArtistInfoForDisplay($artistName);
+            $lastFmSimilar = $this->lastFmService->getSimilarArtists($artistName);
+        }
+
         return $this->render('review/show.html.twig', [
             'review' => $review,
+            'musicBrainzAlbum' => $musicBrainzAlbum,
+            'musicBrainzReleases' => $musicBrainzReleases,
+            'musicBrainzRecording' => $musicBrainzRecording,
+            'lastFmArtist' => $lastFmArtist,
+            'lastFmSimilar' => $lastFmSimilar,
         ]);
     }
 
-    #[Route('/{id}/edit', name: 'app_review_edit', methods: ['GET', 'POST'])]
+    #[Route('/{id}', name: 'app_review_update', methods: ['PUT'])]
     #[RateLimiter(name: 'content_editing')]
-    public function edit(Request $request, Review $review, EntityManagerInterface $entityManager): Response
+    public function update(Request $request, Review $review, EntityManagerInterface $entityManager): Response
     {
         $this->authorizationService->requireReviewEditPermission($review);
 
-        $form = $this->createForm(ReviewType::class, $review);
+        $form = $this->createForm(ReviewType::class, $review, ['method' => 'PUT']);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $entityManager->flush();
             $this->addFlash('success', 'Review updated successfully.');
+
             return $this->redirectToRoute('app_review_index', [], Response::HTTP_SEE_OTHER);
         }
 
@@ -210,12 +204,5 @@ final class ReviewController extends AbstractController
         }
 
         return $this->redirectToRoute('app_review_index', [], Response::HTTP_SEE_OTHER);
-    }
-
-    private function ensureReviewCreatedAt(Review $review): void
-    {
-        if (!$review->getCreatedAt()) {
-            $review->setCreatedAt(new \DateTimeImmutable());
-        }
     }
 }

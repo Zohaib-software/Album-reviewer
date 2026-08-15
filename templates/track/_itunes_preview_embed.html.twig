@@ -1,0 +1,6 @@
+{# Track detail only: pill-style player, full width of cover column. #}
+{% if previewUrl %}
+    <div class="track-show-preview-player">
+        <audio class="track-show-preview-audio" controls preload="none" playsinline src="{{ previewUrl }}"></audio>
+    </div>
+{% endif %}

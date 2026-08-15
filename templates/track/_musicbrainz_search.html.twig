@@ -1,0 +1,18 @@
+<div id="musicbrainz-track-search" class="musicbrainz-panel"
+     data-search-url="{{ path('api_v1_recordings_list') }}"
+     data-detail-url="{{ path('api_v1_recordings_show', {mbid: '__MBID__'}) }}"
+     aria-labelledby="musicbrainz-track-search-heading">
+    <h2 class="musicbrainz-heading" id="musicbrainz-track-search-heading">Look up track (MusicBrainz)</h2>
+    <p class="musicbrainz-help" id="musicbrainz-track-search-help">Search and pick a result to fill title, duration, artist credit, MusicBrainz ID, and show a cover preview (Cover Art Archive) when a linked release exists.</p>
+    <div class="mb-search-row">
+        <input type="text" class="form-control mb-query" placeholder="e.g. Bohemian Rhapsody or artist + track" autocomplete="off" aria-labelledby="musicbrainz-track-search-heading" aria-describedby="musicbrainz-track-search-help">
+        <button type="button" class="btn btn-secondary mb-search-btn" aria-label="Search MusicBrainz for recordings">Search</button>
+    </div>
+    <div id="mb-track-form-preview" class="mb-form-preview" hidden>
+        <p class="mb-form-preview-label">Cover (Cover Art Archive)</p>
+        <div class="mb-form-preview-cover-wrap">
+            <img id="mb-track-form-cover-preview-img" class="mb-form-cover-preview-img" src="" alt="" width="220" height="220" loading="eager" decoding="sync">
+        </div>
+    </div>
+    <div class="mb-results" role="region" aria-live="polite" aria-busy="false" aria-label="MusicBrainz search results"></div>
+</div>

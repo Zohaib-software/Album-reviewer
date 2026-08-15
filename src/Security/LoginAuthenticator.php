@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Security;
 
 use App\Repository\UserRepository;
@@ -18,6 +20,9 @@ use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
 use Symfony\Component\Security\Http\SecurityRequestAttributes;
 use Symfony\Component\Security\Http\Util\TargetPathTrait;
 
+/**
+ * Form POST field `login` carries username or email; {@see UserRepository} resolves either.
+ */
 class LoginAuthenticator extends AbstractLoginFormAuthenticator
 {
     use TargetPathTrait;
@@ -26,14 +31,13 @@ class LoginAuthenticator extends AbstractLoginFormAuthenticator
 
     public function __construct(
         private UrlGeneratorInterface $urlGenerator,
-        private UserRepository $userRepository
-    )
-    {
+        private UserRepository $userRepository,
+    ) {
     }
 
     public function authenticate(Request $request): Passport
     {
-        $identifier = $request->getPayload()->getString('email');
+        $identifier = $request->getPayload()->getString('login');
 
         $request->getSession()->set(SecurityRequestAttributes::LAST_USERNAME, $identifier);
 
@@ -44,17 +48,17 @@ class LoginAuthenticator extends AbstractLoginFormAuthenticator
                 $user = str_contains($identifier, '@')
                     ? $userRepository->findOneBy(['email' => $identifier])
                     : $userRepository->findOneByUsername($identifier);
-                
+
                 if (!$user) {
                     $user = str_contains($identifier, '@')
                         ? $userRepository->findOneByUsername($identifier)
                         : $userRepository->findOneBy(['email' => $identifier]);
                 }
-                
+
                 if (!$user) {
                     throw new UserNotFoundException('Invalid credentials.');
                 }
-                
+
                 return $user;
             }),
             new PasswordCredentials($request->getPayload()->getString('password')),

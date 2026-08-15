@@ -1,0 +1,48 @@
+{% macro compact_stat(val) -%}
+    {%- if val is same as('N/A') -%}
+        N/A
+    {%- else -%}
+        {%- set n = (val ~ '')|replace({',': ''}) + 0 -%}
+        {%- if n >= 1000000000 -%}
+            {{- (n / 1000000000)|number_format(1, '.', '') -}}B
+        {%- elseif n >= 1000000 -%}
+            {{- (n / 1000000)|number_format(1, '.', '') -}}M
+        {%- elseif n >= 1000 -%}
+            {{- (n / 1000)|number_format(1, '.', '') -}}K
+        {%- else -%}
+            {{- n|number_format(0, '.', ',') -}}
+        {%- endif -%}
+    {%- endif -%}
+{%- endmacro %}
+
+{% macro bio_preview_sentence(text, maxLen) -%}
+    {%- set t = text|trim -%}
+    {%- if t|length <= maxLen -%}
+        {{- t -}}
+    {%- else -%}
+        {%- set chunk = t|slice(0, maxLen) -%}
+        {%- set lastDot = -1 -%}
+        {%- for i in 0..(chunk|length - 1) -%}
+            {%- if chunk|slice(i, 1) == '.' -%}
+                {%- set lastDot = i -%}
+            {%- endif -%}
+        {%- endfor -%}
+        {%- if lastDot >= 0 -%}
+            {{- chunk|slice(0, lastDot + 1) -}}
+        {%- else -%}
+            {{- chunk -}}…
+        {%- endif -%}
+    {%- endif -%}
+{%- endmacro %}
+
+{# Strip Last.fm summary CTA so placeholder-only bios are treated as empty #}
+{% macro lastfm_bio_meaningful(summary) -%}
+    {%- set plain = summary|striptags|trim -%}
+    {%- set cleaned = plain
+        |replace({'Read more on Last.fm.': ''})
+        |replace({'Read more on Last.fm': ''})
+        |replace({'read more on last.fm.': ''})
+        |replace({'read more on last.fm': ''})
+        |trim -%}
+    {{- cleaned -}}
+{%- endmacro %}

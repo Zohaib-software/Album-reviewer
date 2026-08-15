@@ -1,24 +1,19 @@
 // Prevent multiple initializations
 if (window.trackSearchInitialized) {
-    // Already initialized, skip
 } else {
     window.trackSearchInitialized = true;
     
     function initTrackSearch() {
-        // CRITICAL: Only initialize on tracks page
-        // Check 1: URL pathname must be exactly /track (not /track/123 or /album)
         const pathname = window.location.pathname;
-        if (pathname !== '/track') {
-            return; // Not on track index page
+        if (pathname !== '/tracks') {
+            return;
         }
         
-        // Check 2: Tracks page has select[name="album"] in sidebar, albums page doesn't
         const filtersForm = document.getElementById('trackFiltersForm');
         if (!filtersForm || !filtersForm.querySelector('select[name="album"]')) {
-            return; // This is albums page, not tracks
+            return;
         }
         
-        // All checks passed - this is definitely the tracks page
         const searchInput = document.querySelector('.search-input');
         const albumSelect = filtersForm.querySelector('select[name="album"]');
         const artistSelect = filtersForm.querySelector('select[name="artist"]');
@@ -35,11 +30,10 @@ if (window.trackSearchInitialized) {
         let isSearching = false;
         let currentAbortController = null;
         let lastSearchTriggerTime = 0;
-        const DEBOUNCE_DELAY = 500; // Increased to allow more time for typing
-        const SEARCH_COOLDOWN = 50; // Prevent duplicate searches within 50ms (reduced to allow faster typing)
+        const DEBOUNCE_DELAY = 500;
+        const SEARCH_COOLDOWN = 50;
         
         function getFormData() {
-            // Get search value from main search input or hidden input in sidebar form
             const searchValue = searchInput ? searchInput.value : (filtersForm ? (filtersForm.querySelector('input[name="q"]')?.value || '') : '');
             return {
                 q: searchValue,
@@ -55,27 +49,22 @@ if (window.trackSearchInitialized) {
         }
         
         function performSearch(resetPage = true, isQueued = false) {
-            // Prevent duplicate searches within cooldown period (but allow queued searches)
-            // This prevents rapid-fire from multiple event sources (e.g., Enter key + form submit)
             if (!isQueued) {
                 const now = Date.now();
                 if (now - lastSearchTriggerTime < SEARCH_COOLDOWN) {
-                    return; // Skip this search, it's too soon after the last one
+                    return;
                 }
                 lastSearchTriggerTime = now;
             }
             
-            // Cancel any in-flight request immediately (only if we're actually going to search)
             if (currentAbortController) {
                 currentAbortController.abort();
                 currentAbortController = null;
             }
             
-            // If already searching, queue this request to run after current one completes
             if (isSearching) {
-                // Store the parameters and retry after a short delay
                 setTimeout(function() {
-                    performSearch(resetPage, true); // Mark as queued
+                    performSearch(resetPage, true);
                 }, 50);
                 return;
             }
@@ -118,7 +107,6 @@ if (window.trackSearchInitialized) {
                     updateContent(html);
                     updateURL(params);
                 } catch (error) {
-                    console.error('Error updating content:', error);
                     throw error;
                 }
                 isSearching = false;
@@ -126,12 +114,10 @@ if (window.trackSearchInitialized) {
             })
             .catch(error => {
                 if (error.name === 'AbortError') {
-                    // Request was cancelled, reset state
                     isSearching = false;
                     currentAbortController = null;
                     return;
                 }
-                console.error('Search error:', error);
                 isSearching = false;
                 currentAbortController = null;
             });
@@ -151,12 +137,10 @@ if (window.trackSearchInitialized) {
             const newPagination = doc.querySelector('.pagination-wrapper');
             const newSection = doc.querySelector('.genre-albums-section');
             
-            // Re-query the current elements in case they changed
             const currentTracksGrid = document.querySelector('.albums-grid');
             const currentPaginationWrapper = document.querySelector('.pagination-wrapper');
             
             if (newSection) {
-                // Replace the entire section to maintain structure
                 const currentSection = document.querySelector('.genre-albums-section');
                 if (currentSection && newSection) {
                     currentSection.innerHTML = newSection.innerHTML;
@@ -171,42 +155,34 @@ if (window.trackSearchInitialized) {
                 currentPaginationWrapper.innerHTML = '';
             }
             
-            // Note: Event listeners are attached to document/form, so they persist
-            // No need to re-initialize
         }
         
-        // Debounced search for input field
         if (searchInput) {
             searchInput.addEventListener('input', function(e) {
-                // Clear any existing timeout
                 if (searchTimeout) {
                     clearTimeout(searchTimeout);
                     searchTimeout = null;
                 }
-                // Set new timeout for debounced search
                 searchTimeout = setTimeout(function() {
-                    searchTimeout = null; // Clear the timeout variable when it executes
+                    searchTimeout = null;
                     performSearch(true);
                 }, DEBOUNCE_DELAY);
             });
             
-            // Handle Enter key specifically on search input - cancel debounce and search immediately
             searchInput.addEventListener('keydown', function(e) {
                 if (e.key === 'Enter') {
                     e.preventDefault();
                     e.stopPropagation();
                     e.stopImmediatePropagation();
-                    // Cancel any pending debounced search and clear the timeout variable
                     if (searchTimeout) {
                         clearTimeout(searchTimeout);
                         searchTimeout = null;
                     }
-                    performSearch(true); // Search immediately
+                    performSearch(true);
                 }
             }, { passive: false, capture: true });
         }
         
-        // Immediate search for select/date fields - use delegated event listener
         if (filtersForm) {
             filtersForm.addEventListener('change', function(e) {
                 const target = e.target;
@@ -223,8 +199,6 @@ if (window.trackSearchInitialized) {
             }, { passive: false, capture: true });
         }
         
-        // Form submit handler - prevent native form submission
-        // Only handle submit if it wasn't already triggered by Enter key (which is handled by keydown)
         if (filtersForm) {
             filtersForm.addEventListener('submit', function(e) {
                 e.preventDefault();
@@ -234,7 +208,6 @@ if (window.trackSearchInitialized) {
                     clearTimeout(searchTimeout);
                     searchTimeout = null;
                 }
-                // Only perform search if not triggered recently (likely by Enter key)
                 const now = Date.now();
                 if (now - lastSearchTriggerTime >= SEARCH_COOLDOWN) {
                     performSearch(true);
@@ -242,7 +215,6 @@ if (window.trackSearchInitialized) {
             }, { passive: false, capture: true });
         }
         
-        // Pagination click handler
         document.addEventListener('click', function(e) {
             const paginationLink = e.target.closest('.pagination-wrapper a');
             if (paginationLink) {
@@ -276,8 +248,7 @@ if (window.trackSearchInitialized) {
                         updateURL(params);
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                     })
-                    .catch(error => {
-                        console.error('Pagination error:', error);
+                    .catch(() => {
                         window.location.href = href;
                     });
                 }
@@ -285,7 +256,6 @@ if (window.trackSearchInitialized) {
         });
     }
     
-    // Initialize on DOM ready
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', initTrackSearch);
     } else {

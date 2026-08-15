@@ -10,6 +10,10 @@ security:
                 class: App\Entity\User
                 property: email
 
+        # OAuth2 password grant + API: resolve resource owner by username column
+        api_user_provider:
+            id: App\Security\ApiUserProvider
+
     role_hierarchy:
         ROLE_MODERATOR: [ROLE_USER]
         ROLE_ADMIN: [ROLE_MODERATOR, ROLE_USER]
@@ -18,6 +22,20 @@ security:
         dev:
             pattern: ^/(_(profiler|wdt)|css|images|js)/
             security: false
+        oauth_token:
+            pattern: ^/oauth/v2/token
+            security: false
+
+        api_auth_token:
+            pattern: ^/api/v1/auth/token$
+            security: false
+
+        api:
+            pattern: ^/api/v1
+            provider: api_user_provider
+            fos_oauth: true
+            stateless: true
+        # Session login: LoginAuthenticator; POST field `login` (username or email). Not form_login.
         main:
             lazy: true
             provider: app_user_provider
@@ -44,36 +62,54 @@ security:
     # Easy way to control access for large sections of your site
     # Note: Only the *first* access control that matches will be used
     access_control:
+        # Admin-only tools (stricter than general /admin)
+        - { path: ^/admin/api-tools, roles: ROLE_ADMIN }
+
         # Admin area (moderators and admins)
         - { path: ^/admin, roles: ROLE_MODERATOR }
 
         # Moderator tools (like review moderation)
         - { path: ^/moderate, roles: ROLE_MODERATOR }
 
-        # Album view (public)
-        - { path: ^/album$, roles: PUBLIC_ACCESS }
-        - { path: ^/album/\d+$, roles: PUBLIC_ACCESS }
+        # Album list (GET) public; create form GET /new + POST / (controller enforces auth)
+        - { path: ^/albums/new$, roles: ROLE_USER, methods: [GET] }
+        - { path: ^/albums$, roles: ROLE_USER, methods: [POST] }
+        - { path: ^/albums$, roles: PUBLIC_ACCESS, methods: [GET] }
+        # Album show (GET) public; update (PUT) and delete (POST) require user (controller enforces owner/moderator)
+        - { path: ^/albums/\d+$, roles: ROLE_USER, methods: [POST, PUT] }
+        - { path: ^/albums/\d+$, roles: PUBLIC_ACCESS, methods: [GET] }
 
-        #Album create (must be logged in)
-        - { path: ^/album/new, roles: ROLE_USER }
+        - { path: ^/albums/imports$, roles: ROLE_USER, methods: [POST] }
 
-        #Album edit/delete: owner OR moderator/admin
-        - { path: ^/album/\d+/edit, roles: ROLE_USER }
-        - { path: ^/album/\d+/delete, roles: ROLE_USER }
+        # Track list (GET) public; create GET /new + POST /
+        - { path: ^/tracks/new$, roles: ROLE_USER, methods: [GET] }
+        - { path: ^/tracks$, roles: ROLE_USER, methods: [POST] }
+        - { path: ^/tracks$, roles: PUBLIC_ACCESS, methods: [GET] }
+        - { path: ^/tracks/\d+$, roles: ROLE_USER, methods: [POST, PUT] }
+        - { path: ^/tracks/\d+$, roles: PUBLIC_ACCESS, methods: [GET] }
 
-        #View genre list + show page -> ANYONE
-        - { path: ^/genre$, roles: PUBLIC_ACCESS }
-        - { path: ^/genre/\d+$, roles: PUBLIC_ACCESS }
+        - { path: ^/tracks/imports$, roles: ROLE_USER, methods: [POST] }
 
-        #Create / Edit / Delete -> ONLY moderators & admins
-        - { path: ^/genre/new, roles: ROLE_MODERATOR }
-        - { path: ^/genre/\d+/edit, roles: ROLE_MODERATOR }
-        - { path: ^/genre/\d+/delete, roles: ROLE_MODERATOR }
+        # Genre list (GET) public; create GET /new + POST / (moderator); show GET public
+        - { path: ^/genres/new$, roles: ROLE_MODERATOR, methods: [GET] }
+        - { path: ^/genres$, roles: ROLE_MODERATOR, methods: [POST] }
+        - { path: ^/genres$, roles: PUBLIC_ACCESS, methods: [GET] }
+        - { path: ^/genres/\d+$, roles: ROLE_MODERATOR, methods: [POST, PUT] }
+        - { path: ^/genres/\d+$, roles: PUBLIC_ACCESS, methods: [GET] }
 
-        # Review creation (only logged-in users)
-        - { path: ^/review/new, roles: ROLE_USER }
-        - { path: ^/review/\d+/edit, roles: ROLE_USER }
-        - { path: ^/review/\d+/delete, roles: ROLE_USER }
+        # Reviews: list/show public; creation & edit require user
+        - { path: ^/reviews/suggestions, roles: ROLE_USER }
+        - { path: ^/albums/\d+/reviews, roles: ROLE_USER }
+        - { path: ^/tracks/\d+/reviews, roles: ROLE_USER }
+        - { path: ^/reviews/\d+$, roles: ROLE_USER, methods: [POST, PUT] }
+        - { path: ^/reviews/\d+$, roles: PUBLIC_ACCESS, methods: [GET] }
+        - { path: ^/reviews$, roles: PUBLIC_ACCESS }
+
+        # OAuth token proxy endpoint must be public
+        - { path: ^/api/v1/auth/token$, roles: PUBLIC_ACCESS, methods: [POST] }
+
+        - { path: ^/api/v1, roles: IS_AUTHENTICATED_FULLY, methods: [POST, PUT, DELETE] }
+        - { path: ^/api/v1, roles: PUBLIC_ACCESS, methods: [GET] }
 
         # Everything else is allowed to the public
         - { path: ^/, roles: PUBLIC_ACCESS }

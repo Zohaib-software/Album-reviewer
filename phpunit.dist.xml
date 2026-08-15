@@ -15,11 +15,21 @@
         <ini name="error_reporting" value="-1" />
         <server name="APP_ENV" value="test" force="true" />
         <server name="SHELL_VERBOSITY" value="-1" />
+        <env name="DEFAULT_URI" value="http://localhost"/>
+        <env name="CORS_ALLOW_ORIGIN" value="^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$"/>
+        <env name="OAUTH_CLIENT_ID" value="1_41p15tqk960wosowkkookswwokc4w8kkscgcscgoko0gkwc8kg"/>
+        <env name="OAUTH_CLIENT_SECRET" value="5lpj0naldg8wsw40okogosc8cws800s8g8sswgkkkkowsosgwk"/>
     </php>
 
     <testsuites>
-        <testsuite name="Project Test Suite">
-            <directory>tests</directory>
+        <testsuite name="Entity">
+            <directory>tests/Unit/Entity</directory>
+        </testsuite>
+        <testsuite name="Service">
+            <directory>tests/Unit/Service</directory>
+        </testsuite>
+        <testsuite name="API">
+            <directory>tests/Controller/Api</directory>
         </testsuite>
     </testsuites>
 

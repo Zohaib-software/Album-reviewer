@@ -1,4 +1,24 @@
-{{ form_start(form, { attr: { class: 'album-form' } }) }}
+{% set track_form_start = { attr: { class: 'album-form' } } %}
+{% if form_action is defined %}
+    {% set track_form_start = track_form_start|merge({ action: form_action, method: form_method|default('POST') }) %}
+{% endif %}
+{% set api_resource_attrs = { 'data-api-resource': 'track' } %}
+{% if track is defined and track.id %}
+    {# data-after-save-url: match TrackController::update (native form → index) #}
+    {% set api_resource_attrs = api_resource_attrs|merge({
+        'data-entity-id': track.id,
+        'data-after-save-url': path('app_track_index')
+    }) %}
+{% else %}
+    {# path() needs a numeric id (\d+); JS replaces trailing /0 with the created entity id #}
+    {% set api_resource_attrs = api_resource_attrs|merge({
+        'data-after-create-url-template': path('app_track_show', {id: 0})
+    }) %}
+{% endif %}
+{% set track_form_start = track_form_start|merge({ attr: track_form_start.attr|merge(api_resource_attrs) }) %}
+{{ form_start(form, track_form_start) }}
+
+{{ include('track/_musicbrainz_search.html.twig') }}
 
 <div class="form-group">
     {{ form_label(form.title) }}
@@ -13,6 +33,18 @@
     {% if form.duration.vars.help is defined %}
         <small class="form-text text-muted">{{ form.duration.vars.help }}</small>
     {% endif %}
+</div>
+
+<div class="form-group">
+    {{ form_label(form.musicbrainzRecordingId) }}
+    {{ form_widget(form.musicbrainzRecordingId) }}
+    {{ form_errors(form.musicbrainzRecordingId) }}
+</div>
+
+<div class="form-group">
+    {{ form_label(form.artistDisplay) }}
+    {{ form_widget(form.artistDisplay) }}
+    {{ form_errors(form.artistDisplay) }}
 </div>
 
 <div class="form-group">

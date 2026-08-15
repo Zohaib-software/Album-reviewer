@@ -1,4 +1,4 @@
-<form method="post" action="{{ path('app_genre_delete', {'id': genre.id}) }}" onsubmit="return confirm('Are you sure you want to delete this item?');">
+<form method="post" action="{{ path('app_genre_delete', {'id': genre.id}) }}" class="delete-form" data-turbo="false" data-api-resource="genre" data-delete-api-url="{{ path('api_v1_genres_delete', {id: genre.id}) }}" data-after-delete-url="{{ path('app_genre_index') }}" data-confirm-title="Delete genre" data-confirm-message="Are you sure you want to delete this genre? This cannot be undone.">
     <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ genre.id) }}">
-    <button class="btn">Delete</button>
+    <button type="submit" class="btn">Delete</button>
 </form>

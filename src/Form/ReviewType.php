@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Form;
 
 use App\Entity\Review;
@@ -23,10 +25,10 @@ class ReviewType extends AbstractType
                     '5' => 5.0,
                 ],
                 'label' => 'Rating (out of 5)',
-                'attr' => ['class' => 'form-control']
+                'attr' => ['class' => 'form-control'],
             ])
             ->add('reviewText', TextareaType::class, [
-                'attr' => ['class' => 'form-control', 'rows' => 6]
+                'attr' => ['class' => 'form-control', 'rows' => 6],
             ])
         ;
     }

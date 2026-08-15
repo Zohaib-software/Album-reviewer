@@ -7,3 +7,6 @@ framework:
                 adapter: cache.system
             cache.rate_limiter:
                 adapter: cache.adapter.array
+            cache.itunes_preview:
+                adapter: cache.adapter.filesystem
+                default_lifetime: 604800

@@ -1,4 +1,4 @@
-<form method="post" action="{{ path('app_track_delete', {'id': track.id}) }}" onsubmit="return confirm('Are you sure you want to delete this track?');" class="delete-form">
+<form method="post" action="{{ path('app_track_delete', {'id': track.id}) }}" class="delete-form" data-turbo="false" data-api-resource="track" data-delete-api-url="{{ path('api_v1_tracks_delete', {id: track.id}) }}" data-after-delete-url="{{ path('app_track_index') }}" data-confirm-title="Delete track" data-confirm-message="Are you sure you want to delete this track? This cannot be undone.">
     <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ track.id) }}">
     <button type="submit" class="btn">Delete</button>
 </form>

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controller;
 
 use App\Repository\AlbumRepository;
@@ -17,7 +19,7 @@ final class HomeController extends AbstractController
     public function index(
         AlbumRepository $albumRepository,
         TrackRepository $trackRepository,
-        GenreRepository $genreRepository
+        GenreRepository $genreRepository,
     ): Response {
         $topAlbums = $albumRepository->getTopRated(5);
         $topTracks = $trackRepository->getTopRated(5);
@@ -33,11 +35,11 @@ final class HomeController extends AbstractController
                 ->setParameter('id', $album->getId())
                 ->getQuery()
                 ->getSingleResult();
-            
+
             $avg = $avgRatingResult['avgRating'] ? (float) $avgRatingResult['avgRating'] : null;
             $albumRatings[$album->getId()] = [
                 'rating' => $avg ? (int) round($avg) : null,
-                'count' => (int) ($avgRatingResult['reviewCount'] ?? 0)
+                'count' => (int) ($avgRatingResult['reviewCount'] ?? 0),
             ];
         }
 
@@ -51,11 +53,11 @@ final class HomeController extends AbstractController
                 ->setParameter('id', $track->getId())
                 ->getQuery()
                 ->getSingleResult();
-            
+
             $avg = $avgRatingResult['avgRating'] ? (float) $avgRatingResult['avgRating'] : null;
             $trackRatings[$track->getId()] = [
                 'rating' => $avg ? (int) round($avg) : null,
-                'count' => (int) ($avgRatingResult['reviewCount'] ?? 0)
+                'count' => (int) ($avgRatingResult['reviewCount'] ?? 0),
             ];
         }
 
@@ -72,12 +74,12 @@ final class HomeController extends AbstractController
                 ->setParameter('id', $genre->getId())
                 ->getQuery()
                 ->getSingleResult();
-            
+
             $avg = $avgRatingResult['avgRating'] ? (float) $avgRatingResult['avgRating'] : null;
             $genreRatings[$genre->getId()] = [
                 'rating' => $avg ? (int) round($avg) : null,
                 'count' => (int) ($avgRatingResult['reviewCount'] ?? 0),
-                'albumCount' => (int) ($avgRatingResult['albumCount'] ?? 0)
+                'albumCount' => (int) ($avgRatingResult['albumCount'] ?? 0),
             ];
         }
 

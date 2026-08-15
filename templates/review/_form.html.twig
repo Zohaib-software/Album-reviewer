@@ -1,4 +1,8 @@
-{{ form_start(form, { attr: { class: 'album-form' } }) }}
+{% set _review_form_options = { attr: { class: 'album-form' }|merge(form_extra_attr|default({})) } %}
+{% if form_action is defined %}
+    {% set _review_form_options = _review_form_options|merge({ action: form_action, method: form_method|default('POST') }) %}
+{% endif %}
+{{ form_start(form, _review_form_options) }}
 
 <div class="form-group">
     {{ form_label(form.rating) }}

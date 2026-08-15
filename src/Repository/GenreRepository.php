@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Repository;
 
 use App\Entity\Genre;
@@ -13,7 +15,7 @@ class GenreRepository extends ServiceEntityRepository
         parent::__construct($registry, Genre::class);
     }
 
-    public function search(string $query = null)
+    public function search(?string $query = null)
     {
         $qb = $this->createQueryBuilder('g')
             ->leftJoin('g.albums', 'a')
@@ -23,7 +25,7 @@ class GenreRepository extends ServiceEntityRepository
 
         if ($query) {
             $qb->andWhere('g.name LIKE :query OR g.slug LIKE :query')
-                ->setParameter('query', '%' . $query . '%');
+                ->setParameter('query', '%'.$query.'%');
         }
 
         return $qb->orderBy('g.name', 'ASC');
@@ -63,18 +65,20 @@ class GenreRepository extends ServiceEntityRepository
             $ratingsMap[$result['id']] = [
                 'avgRating' => (float) $result['avgRating'],
                 'reviewCount' => (int) $result['reviewCount'],
-                'albumCount' => (int) $result['albumCount']
+                'albumCount' => (int) $result['albumCount'],
             ];
         }
 
-        usort($genres, function($a, $b) use ($ratingsMap) {
+        usort($genres, function ($a, $b) use ($ratingsMap) {
             $ratingA = $ratingsMap[$a->getId()]['avgRating'] ?? 0;
             $ratingB = $ratingsMap[$b->getId()]['avgRating'] ?? 0;
             if ($ratingA === $ratingB) {
                 $countA = $ratingsMap[$a->getId()]['reviewCount'] ?? 0;
                 $countB = $ratingsMap[$b->getId()]['reviewCount'] ?? 0;
+
                 return $countB <=> $countA;
             }
+
             return $ratingB <=> $ratingA;
         });
 

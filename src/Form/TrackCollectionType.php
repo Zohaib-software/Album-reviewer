@@ -1,9 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Form;
 
-use App\Entity\Track;
 use App\Entity\Genre;
+use App\Entity\Track;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -42,7 +44,7 @@ class TrackCollectionType extends AbstractType
 
         $builder->addEventListener(FormEvents::PRE_SUBMIT, function (FormEvent $event) {
             $data = $event->getData();
-            
+
             if (isset($data['duration']) && !empty($data['duration'])) {
                 $duration = $this->normalizeDuration($data['duration']);
                 $data['duration'] = $duration;
@@ -52,7 +54,7 @@ class TrackCollectionType extends AbstractType
 
         $builder->addEventListener(FormEvents::PRE_SET_DATA, function (FormEvent $event) {
             $track = $event->getData();
-            
+
             if ($track && $track->getDuration()) {
                 $timeFormat = $this->convertToTimeFormat($track->getDuration());
                 $track->setDuration($timeFormat);
@@ -63,16 +65,16 @@ class TrackCollectionType extends AbstractType
     private function normalizeDuration(string $duration): string
     {
         $parts = explode(':', $duration);
-        
+
         $hours = 0;
         $minutes = 0;
         $seconds = 0;
 
-        if (count($parts) === 3) {
+        if (3 === count($parts)) {
             $hours = (int) $parts[0];
             $minutes = (int) $parts[1];
             $seconds = (int) $parts[2];
-        } elseif (count($parts) === 2) {
+        } elseif (2 === count($parts)) {
             $minutes = (int) $parts[0];
             $seconds = (int) $parts[1];
         } else {
@@ -99,10 +101,10 @@ class TrackCollectionType extends AbstractType
     private function convertToTimeFormat(string $duration): string
     {
         $parts = explode(':', $duration);
-        
-        if (count($parts) === 3) {
+
+        if (3 === count($parts)) {
             return $duration;
-        } elseif (count($parts) === 2) {
+        } elseif (2 === count($parts)) {
             return sprintf('00:%02d:%02d', (int) $parts[0], (int) $parts[1]);
         }
 
@@ -116,4 +118,3 @@ class TrackCollectionType extends AbstractType
         ]);
     }
 }
-

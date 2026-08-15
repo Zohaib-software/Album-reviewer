@@ -1,6 +1,6 @@
 document.addEventListener('DOMContentLoaded', function() {
-    const passwordInput = document.querySelector('[data-password-field]') || document.getElementById('password-input');
-    const confirmInput = document.querySelector('[data-password-confirm]') || document.getElementById('confirm-password-input');
+    const passwordInput = document.querySelector('[data-password-field]') || document.getElementById('registration_form_plainPassword');
+    const confirmInput = document.querySelector('[data-password-confirm]') || document.getElementById('registration_form_confirmPassword');
     const strengthFill = document.getElementById('password-strength-fill');
     const strengthText = document.getElementById('password-strength-text');
     const strengthBar = document.querySelector('.password-strength');

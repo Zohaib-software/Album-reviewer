@@ -6,6 +6,116 @@ document.addEventListener('DOMContentLoaded', function() {
     const prototypeTemplate = document.getElementById('track-prototype');
     let index = parseInt(collectionWrapper.dataset.index) || 0;
 
+    function getSelectedAlbumGenreId() {
+        const sel = document.querySelector('select[name="album[genre]"]');
+        if (sel && sel.value) {
+            return sel.value;
+        }
+        if (window.genreOptions && window.genreOptions.length) {
+            return String(window.genreOptions[0].id);
+        }
+        return '';
+    }
+
+    /**
+     * Replace track rows with MusicBrainz data (same shape as /api/v1/releases/{mbid} "tracks").
+     * @param {Array<{title: string, duration?: string|null}>} tracks
+     */
+    function applyMusicBrainzTracklist(tracks) {
+        if (!prototypeTemplate || !Array.isArray(tracks)) {
+            return;
+        }
+        collectionWrapper.querySelectorAll('.track-item').forEach(function (el) {
+            el.remove();
+        });
+        index = 0;
+        const genreId = getSelectedAlbumGenreId();
+        tracks.forEach(function (t) {
+            const title = (t && t.title) ? String(t.title) : '';
+            if (!title) {
+                return;
+            }
+            const duration = (t && t.duration) ? String(t.duration) : '';
+            const prototype = prototypeTemplate.innerHTML.replace(/__name__/g, index);
+            const newFormElement = document.createElement('div');
+            newFormElement.innerHTML = prototype;
+            const trackItemElement = newFormElement.firstElementChild;
+            if (!trackItemElement) {
+                return;
+            }
+            const titleInput = trackItemElement.querySelector('input[name*="[title]"]');
+            const durationInput = trackItemElement.querySelector('input[name*="[duration]"]');
+            const genreInput = trackItemElement.querySelector('select[name*="[genre]"]');
+            if (titleInput) {
+                titleInput.value = title;
+            }
+            if (durationInput) {
+                durationInput.value = duration;
+            }
+            if (genreInput && genreId && window.genreOptions) {
+                window.genreOptions.forEach(function (genre) {
+                    const option = document.createElement('option');
+                    option.value = genre.id;
+                    option.textContent = genre.name;
+                    if (String(genre.id) === String(genreId)) {
+                        option.selected = true;
+                    }
+                    genreInput.appendChild(option);
+                });
+            }
+            const trackFields = trackItemElement.querySelectorAll('.track-field');
+            if (trackFields.length >= 3) {
+                const titleReadonlyDiv = trackFields[0].querySelector('.track-field-readonly');
+                if (titleReadonlyDiv) {
+                    titleReadonlyDiv.textContent = title;
+                }
+                const durationReadonlyDiv = trackFields[1].querySelector('.track-field-readonly');
+                if (durationReadonlyDiv) {
+                    durationReadonlyDiv.textContent = duration;
+                }
+                const genreReadonlyDiv = trackFields[2].querySelector('.track-field-readonly');
+                if (genreReadonlyDiv && genreInput) {
+                    const selectedOption = genreInput.options[genreInput.selectedIndex];
+                    if (selectedOption) {
+                        genreReadonlyDiv.textContent = selectedOption.textContent;
+                    }
+                }
+            }
+            const newRemoveButton = trackItemElement.querySelector('.remove-track');
+            if (newRemoveButton) {
+                newRemoveButton.addEventListener('click', function () {
+                    trackItemElement.remove();
+                });
+            }
+            collectionWrapper.appendChild(trackItemElement);
+            index += 1;
+        });
+        collectionWrapper.dataset.index = index;
+    }
+
+    window.applyMusicBrainzTracklist = applyMusicBrainzTracklist;
+
+    const genreSelect = document.querySelector('select[name="album[genre]"]');
+    if (genreSelect) {
+        genreSelect.addEventListener('change', function () {
+            const gid = genreSelect.value;
+            if (!gid) {
+                return;
+            }
+            collectionWrapper.querySelectorAll('select[name*="[genre]"]').forEach(function (sel) {
+                sel.value = gid;
+                const readonly = sel.closest('.track-field-genre');
+                if (readonly) {
+                    const ro = readonly.querySelector('.track-field-readonly');
+                    const opt = sel.options[sel.selectedIndex];
+                    if (ro && opt) {
+                        ro.textContent = opt.textContent;
+                    }
+                }
+            });
+        });
+    }
+
     if (addButton) {
         addButton.addEventListener('click', function() {
             openTrackModal();
@@ -63,6 +173,13 @@ document.addEventListener('DOMContentLoaded', function() {
     if (trackModalOverlay) {
         trackModalOverlay.addEventListener('click', closeTrackModal);
     }
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key !== 'Escape' || !trackModal || !trackModal.classList.contains('active')) {
+            return;
+        }
+        closeTrackModal();
+    });
     
     if (trackSearchInput) {
         trackSearchInput.addEventListener('input', function(e) {

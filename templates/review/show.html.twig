@@ -49,11 +49,84 @@
                     </a>
                 </div>
             {% endif %}
+
+            {% if review.album and musicBrainzAlbum is defined and musicBrainzAlbum and musicBrainzAlbum.error is not defined %}
+                <div class="musicbrainz-review-card">
+                    <h2>MusicBrainz album information</h2>
+                    <p class="mb-meta"><strong>Title:</strong> {{ musicBrainzAlbum.title ?? review.album.title }}</p>
+                    <p class="mb-meta"><strong>Artist credit:</strong> {{ musicBrainzAlbum.artist ?? review.album.artist }}</p>
+                    {% if musicBrainzAlbum.first_release_date %}
+                        <p class="mb-meta"><strong>First release date:</strong> {{ musicBrainzAlbum.first_release_date }}</p>
+                    {% endif %}
+                    {% if review.album.musicbrainzReleaseGroupId %}
+                        <p class="mb-meta"><strong>Release group MBID:</strong> {{ review.album.musicbrainzReleaseGroupId }}</p>
+                    {% endif %}
+                    {% if musicBrainzReleases is defined and musicBrainzReleases|length > 0 %}
+                        <p class="mb-meta"><strong>Some releases:</strong></p>
+                        <ul class="mb-releases-list">
+                            {% for rel in musicBrainzReleases|slice(0, 8) %}
+                                <li>{{ rel.title }}{% if rel.date %} — {{ rel.date }}{% endif %}{% if rel.status %} ({{ rel.status }}){% endif %}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
+            {% elseif review.album and review.album.musicbrainzReleaseGroupId and musicBrainzAlbum is defined and musicBrainzAlbum.error is defined %}
+                <div class="musicbrainz-review-card">
+                    <h2>MusicBrainz</h2>
+                    <p class="mb-meta">Could not load live data from MusicBrainz. Stored MBID: {{ review.album.musicbrainzReleaseGroupId }}</p>
+                </div>
+            {% elseif review.track and musicBrainzRecording is defined and musicBrainzRecording and musicBrainzRecording.error is not defined %}
+                <div class="musicbrainz-review-card">
+                    <h2>MusicBrainz (recording)</h2>
+                    <p class="mb-meta"><strong>Title:</strong> {{ musicBrainzRecording.title ?? review.track.title }}</p>
+                    <p class="mb-meta"><strong>Artist credit:</strong> {{ musicBrainzRecording.artist ?? review.track.artistDisplay ?? '—' }}</p>
+                    {% if musicBrainzRecording.duration %}
+                        <p class="mb-meta"><strong>Length:</strong> {{ musicBrainzRecording.duration }}</p>
+                    {% endif %}
+                    {% if review.track.musicbrainzRecordingId %}
+                        <p class="mb-meta"><strong>Recording MBID:</strong> {{ review.track.musicbrainzRecordingId }}</p>
+                    {% endif %}
+                </div>
+            {% elseif review.track and review.track.musicbrainzRecordingId and musicBrainzRecording is defined and musicBrainzRecording.error is defined %}
+                <div class="musicbrainz-review-card">
+                    <h2>MusicBrainz</h2>
+                    <p class="mb-meta">Could not load live data from MusicBrainz. Stored recording MBID: {{ review.track.musicbrainzRecordingId }}</p>
+                </div>
+            {% endif %}
+
+            {% if lastFmArtist is not empty and lastFmArtist.artist is defined %}
+            <div class="card mt-4">
+              <div class="card-header">
+                <h3>Artist Info (Last.fm)</h3>
+              </div>
+              <div class="card-body">
+                {% set artist = lastFmArtist.artist %}
+                {% if artist.bio is defined %}
+                  <p>{{ artist.bio.summary|striptags|slice(0, 400) }}...</p>
+                {% endif %}
+                <p>
+                  <strong>Listeners:</strong>
+                  {{ artist.stats.listeners|default('N/A') }}
+                  &nbsp;|&nbsp;
+                  <strong>Playcount:</strong>
+                  {{ artist.stats.playcount|default('N/A') }}
+                </p>
+                {% if lastFmSimilar is not empty and lastFmSimilar.similarartists is defined and lastFmSimilar.similarartists.artist is defined %}
+                  <h4>Similar Artists</h4>
+                  <ul>
+                    {% for similar in lastFmSimilar.similarartists.artist %}
+                      <li>{{ similar.name }}</li>
+                    {% endfor %}
+                  </ul>
+                {% endif %}
+              </div>
+            </div>
+            {% endif %}
         </div>
 
         <div class="album-show-actions">
             {% if app.user and (review.user.id == app.user.id or is_granted('ROLE_MODERATOR')) %}
-                <a href="{{ path('app_review_edit', {'id': review.id}) }}" class="btn btn-primary">Edit Review</a>
+                <a href="{{ path('app_review_show', {'id': review.id, 'mode': 'edit'}) }}" class="btn btn-primary">Edit Review</a>
                 {{ include('review/_delete_form.html.twig') }}
             {% endif %}
         </div>

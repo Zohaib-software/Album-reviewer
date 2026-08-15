@@ -11,6 +11,7 @@
 
         <div class="form-wrapper">
             {{ include('album/_form.html.twig', {
+                form_action: path('app_album_create'),
                 allTracks: allTracks|default([]),
                 currentAlbumTrackIds: currentAlbumTrackIds|default([]),
                 allGenres: allGenres|default([])

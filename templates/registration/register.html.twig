@@ -26,7 +26,7 @@
 
             <div class="form-group">
                 {{ form_label(registrationForm.plainPassword, 'Password') }}
-                {{ form_widget(registrationForm.plainPassword, { attr: { id: 'password-input' } }) }}
+                {{ form_widget(registrationForm.plainPassword) }}
                 <div id="password-strength" class="password-strength">
                     <div class="password-strength-bar">
                         <div class="password-strength-fill" id="password-strength-fill"></div>
@@ -38,7 +38,7 @@
 
             <div class="form-group">
                 {{ form_label(registrationForm.confirmPassword, 'Confirm Password') }}
-                {{ form_widget(registrationForm.confirmPassword, { attr: { id: 'confirm-password-input' } }) }}
+                {{ form_widget(registrationForm.confirmPassword) }}
                 {{ form_errors(registrationForm.confirmPassword) }}
             </div>
 

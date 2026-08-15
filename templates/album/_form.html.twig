@@ -1,9 +1,29 @@
-{{ form_start(form, { attr: { enctype: 'multipart/form-data', class: 'album-form' } }) }}
+{% set album_form_start = { attr: { enctype: 'multipart/form-data', class: 'album-form' } } %}
+{% if form_action is defined %}
+    {% set album_form_start = album_form_start|merge({ action: form_action, method: form_method|default('POST') }) %}
+{% endif %}
+{% set api_resource_attrs = { 'data-api-resource': 'album' } %}
+{% if album is defined and album.id %}
+    {# data-after-save-url: match AlbumController::update (native form → index) #}
+    {% set api_resource_attrs = api_resource_attrs|merge({
+        'data-entity-id': album.id,
+        'data-after-save-url': path('app_album_index')
+    }) %}
+{% else %}
+    {# path() needs a numeric id (\d+); JS replaces trailing /0 with the created entity id #}
+    {% set api_resource_attrs = api_resource_attrs|merge({
+        'data-after-create-url-template': path('app_album_show', {id: 0})
+    }) %}
+{% endif %}
+{% set album_form_start = album_form_start|merge({ attr: album_form_start.attr|merge(api_resource_attrs) }) %}
+{{ form_start(form, album_form_start) }}
+
+{{ include('album/_musicbrainz_search.html.twig') }}
 
 {# Show current image only on edit #}
 {% if album is defined and album.coverImage %}
     <div class="current-cover-wrapper">
-        <img src="{{ asset(album.coverImage) }}" class="album-thumb">
+        <img src="{{ album.coverImage|cover_src }}" class="album-thumb" alt="Current album cover">
     </div>
 {% endif %}
 
@@ -20,7 +40,19 @@
 </div>
 
 <div class="form-group">
-    <label class="tracks-label">TRACKS</label>
+    {{ form_label(form.musicbrainzReleaseGroupId) }}
+    {{ form_widget(form.musicbrainzReleaseGroupId) }}
+    {{ form_errors(form.musicbrainzReleaseGroupId) }}
+</div>
+
+<div class="form-group">
+    {{ form_label(form.musicbrainzFirstReleaseDate) }}
+    {{ form_widget(form.musicbrainzFirstReleaseDate) }}
+    {{ form_errors(form.musicbrainzFirstReleaseDate) }}
+</div>
+
+<div class="form-group">
+    <label class="tracks-label" for="album_tracks_0_title">TRACKS</label>
     <div class="tracks-collection-wrapper" data-index="{{ form.tracks|length }}">
         {% for track in form.tracks %}
             {% set isExistingTrack = track.vars.value.id is defined and track.vars.value.id is not null %}
@@ -68,12 +100,12 @@
 </div>
 
 {# Track Selection Modal #}
-<div id="track-selection-modal" class="track-modal">
+<div id="track-selection-modal" class="track-modal" role="dialog" aria-modal="true" aria-label="Select a Track">
     <div class="track-modal-overlay"></div>
     <div class="track-modal-content">
         <div class="track-modal-header">
             <h2>Select a Track to Add</h2>
-            <button type="button" class="track-modal-close">&times;</button>
+            <button type="button" class="track-modal-close" aria-label="Close">&times;</button>
         </div>
         <div class="track-modal-body">
             <div class="track-modal-search">

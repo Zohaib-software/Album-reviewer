@@ -1,4 +1,22 @@
-{{ form_start(form, { attr: { class: 'album-form' } }) }}
+{% set genre_form_start = { attr: { class: 'album-form' } } %}
+{% if form_action is defined %}
+    {% set genre_form_start = genre_form_start|merge({ action: form_action, method: form_method|default('POST') }) %}
+{% endif %}
+{% set api_resource_attrs = { 'data-api-resource': 'genre' } %}
+{% if genre is defined and genre.id %}
+    {# data-after-save-url: match GenreController::update (native form → index) #}
+    {% set api_resource_attrs = api_resource_attrs|merge({
+        'data-entity-id': genre.id,
+        'data-after-save-url': path('app_genre_index')
+    }) %}
+{% else %}
+    {# path() needs a numeric id (\d+); JS replaces trailing /0 with the created entity id #}
+    {% set api_resource_attrs = api_resource_attrs|merge({
+        'data-after-create-url-template': path('app_genre_show', {id: 0})
+    }) %}
+{% endif %}
+{% set genre_form_start = genre_form_start|merge({ attr: genre_form_start.attr|merge(api_resource_attrs) }) %}
+{{ form_start(form, genre_form_start) }}
 
 <div class="form-group">
     {{ form_label(form.name) }}

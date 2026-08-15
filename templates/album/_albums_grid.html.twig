@@ -2,7 +2,7 @@
     {% for album in pagination %}
         <div class="album-card">
             <div class="album-card-image">
-                <img src="{{ asset(album.coverImage) }}" alt="{{ album.title }}">
+                <img src="{{ album.coverImage|cover_src }}" alt="{{ album.title }}">
             </div>
             <div class="album-card-content">
                 <h3>{{ album.title }}</h3>
@@ -30,7 +30,7 @@
                     <a href="{{ path('app_album_show', {'id': album.id}) }}" class="btn btn-primary">View</a>
                     {% set albumUser = album.getUser() %}
                     {% if app.user and albumUser and (albumUser.getId() == app.user.id or is_granted('ROLE_MODERATOR')) %}
-                        <a href="{{ path('app_album_edit', {'id': album.id}) }}" class="btn btn-secondary">Edit</a>
+                        <a href="{{ path('app_album_show', {'id': album.id, 'mode': 'edit'}) }}" class="btn btn-secondary">Edit</a>
                     {% endif %}
                 </div>
             </div>

@@ -1,0 +1,17 @@
+{# Fetches preview URL on demand (cached server-side). Album track list: icon-only control. #}
+<div
+    class="itunes-preview-lazy"
+    data-itunes-preview
+    data-preview-url="{{ path('api_track_itunes_previews', { id: track.id }) }}"
+>
+    <button type="button" class="btn-itunes-preview btn-itunes-preview--icon-only" aria-label="Play 30 second preview">
+        <svg class="btn-itunes-preview-icon-play" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M8 5v14l11-7z"/>
+        </svg>
+        <svg class="btn-itunes-preview-icon-pause" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+        </svg>
+    </button>
+    <audio class="itunes-preview-audio" preload="none" playsinline hidden></audio>
+    <span class="itunes-preview-status visually-hidden" aria-live="polite"></span>
+</div>

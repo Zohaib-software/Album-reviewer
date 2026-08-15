@@ -1,28 +1,28 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controller\Admin;
 
 use App\Entity\Album;
 use App\Service\ImageUploadService;
+use Doctrine\ORM\EntityManagerInterface;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
-use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
-use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
-use EasyCorp\Bundle\EasyAdminBundle\Field\TextareaField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
-use EasyCorp\Bundle\EasyAdminBundle\Field\ImageField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\HiddenField;
-use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\HttpFoundation\File\UploadedFile;
+use EasyCorp\Bundle\EasyAdminBundle\Field\ImageField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\HiddenType;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 class AlbumCrudController extends AbstractCrudController
 {
     public function __construct(
-        private readonly ImageUploadService $imageUploadService
+        private readonly ImageUploadService $imageUploadService,
     ) {
     }
 
@@ -45,7 +45,7 @@ class AlbumCrudController extends AbstractCrudController
 
         $backToIndex = Action::new('backToIndex', 'Back to List', 'fa fa-arrow-left')
             ->linkToCrudAction('index');
-        
+
         return $actions
             ->setPermission(Action::INDEX, 'ROLE_MODERATOR')
             ->setPermission(Action::DETAIL, 'ROLE_MODERATOR')
@@ -82,7 +82,7 @@ class AlbumCrudController extends AbstractCrudController
             ->formatValue(function ($value, $entity) {
                 return $entity?->getUser()?->getUsername() ?? '';
             });
-        
+
         yield ImageField::new('coverImage', 'Cover Image')
             ->setBasePath('/')
             ->onlyOnIndex()
@@ -90,9 +90,14 @@ class AlbumCrudController extends AbstractCrudController
                 if (!$entity || !$entity->getCoverImage()) {
                     return null;
                 }
-                return '/' . $entity->getCoverImage();
+                $v = $entity->getCoverImage();
+                if (1 === preg_match('#^https?://#i', $v)) {
+                    return $v;
+                }
+
+                return '/'.ltrim($v, '/');
             });
-        
+
         yield ImageField::new('coverImage', 'Cover Image')
             ->setBasePath('/')
             ->onlyOnDetail()
@@ -100,10 +105,15 @@ class AlbumCrudController extends AbstractCrudController
                 if (!$entity || !$entity->getCoverImage()) {
                     return null;
                 }
-                return '/' . $entity->getCoverImage();
+                $v = $entity->getCoverImage();
+                if (1 === preg_match('#^https?://#i', $v)) {
+                    return $v;
+                }
+
+                return '/'.ltrim($v, '/');
             });
-        
-        if ($pageName === Crud::PAGE_NEW || $pageName === Crud::PAGE_EDIT) {
+
+        if (Crud::PAGE_NEW === $pageName || Crud::PAGE_EDIT === $pageName) {
             yield HiddenField::new('currentCoverImage')
                 ->setFormType(HiddenType::class)
                 ->setFormTypeOptions([
@@ -111,7 +121,7 @@ class AlbumCrudController extends AbstractCrudController
                     'required' => false,
                 ])
                 ->onlyOnForms();
-            
+
             yield TextField::new('coverUpload', 'Cover Image')
                 ->setFormType(FileType::class)
                 ->setFormTypeOptions([
@@ -127,12 +137,13 @@ class AlbumCrudController extends AbstractCrudController
     {
         if (!$entityInstance instanceof Album) {
             parent::persistEntity($entityManager, $entityInstance);
+
             return;
         }
 
         $request = $this->getContext()->getRequest();
         $form = $request->files->get('Album');
-        
+
         if (isset($form['coverUpload']) && $form['coverUpload'] instanceof UploadedFile) {
             $uploadedPath = $this->imageUploadService->upload($form['coverUpload']);
             if ($uploadedPath) {
@@ -151,6 +162,7 @@ class AlbumCrudController extends AbstractCrudController
     {
         if (!$entityInstance instanceof Album) {
             parent::updateEntity($entityManager, $entityInstance);
+
             return;
         }
 
@@ -162,9 +174,9 @@ class AlbumCrudController extends AbstractCrudController
         $request = $this->getContext()->getRequest();
         $form = $request->files->get('Album');
         $formData = $request->request->all()['Album'] ?? [];
-        
+
         $currentCoverImage = $entityInstance->getCoverImage();
-        
+
         if (isset($form['coverUpload']) && $form['coverUpload'] instanceof UploadedFile) {
             $uploadedPath = $this->imageUploadService->upload($form['coverUpload']);
             if ($uploadedPath) {

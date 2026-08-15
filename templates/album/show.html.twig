@@ -1,4 +1,5 @@
 {% extends 'base.html.twig' %}
+{% import '_lastfm_macros.html.twig' as lastfm %}
 
 {% block title %}{{ album.title }}{% endblock %}
 
@@ -10,19 +11,50 @@
 
         <div class="album-show-content">
             <div class="album-show-image">
-                <img src="{{ asset(album.coverImage) }}" alt="{{ album.title }}" loading="lazy" decoding="async">
+                <img src="{{ album.coverImage|cover_src }}" alt="{{ album.title }}" loading="lazy" decoding="async">
             </div>
 
             <div class="album-show-details">
                 <div class="album-show-details-header">
                     <div>
                         <h1>{{ album.title }}</h1>
-                        <p class="album-show-artist">{{ album.artist }}</p>
                         {% set genre = album.getGenre() %}
-                        <p class="album-show-genre">{% if genre %}{{ genre.getName() }}{% else %}No Genre{% endif %}</p>
+                        {% if genre %}
+                            <a href="{{ path('app_genre_show', {'id': genre.id}) }}" class="genre-badge-pill">{{ genre.getName() }}</a>
+                        {% else %}
+                            <span class="genre-badge-pill genre-badge-pill--muted">No genre</span>
+                        {% endif %}
+                        <p class="show-artist-name">{{ album.artist }}</p>
+                        {% if lastFmArtist is not empty and lastFmArtist.artist is defined %}
+                            {% set lfmArtist = lastFmArtist.artist %}
+                            <div class="lastfm-artist-info">
+                                {% if lfmArtist.stats is defined %}
+                                    <p class="lastfm-meta">
+                                        {{ lastfm.compact_stat(lfmArtist.stats.listeners) }} listeners
+                                        <span class="lastfm-sep" aria-hidden="true">·</span>
+                                        {{ lastfm.compact_stat(lfmArtist.stats.playcount) }} plays
+                                    </p>
+                                {% endif %}
+                                {% if lfmArtist.bio is defined and lfmArtist.bio.summary is defined %}
+                                    {% set bio_plain %}
+                                        {{- lastfm.lastfm_bio_meaningful(lfmArtist.bio.summary) -}}
+                                    {% endset %}
+                                    {% if bio_plain|trim is not empty %}
+                                    <p class="lastfm-copy lastfm-bio">{{ lastfm.bio_preview_sentence(bio_plain|trim, 400) }}</p>
+                                    {% endif %}
+                                {% endif %}
+                                {% if lfmArtist.name is defined and lfmArtist.name != '' %}
+                                <div class="lastfm-actions">
+                                    <a href="https://www.last.fm/music/{{ lfmArtist.name|url_encode }}"
+                                       class="btn btn-lastfm"
+                                       target="_blank" rel="noopener">View on Last.fm</a>
+                                </div>
+                                {% endif %}
+                            </div>
+                        {% endif %}
                         {% if app.user %}
                             <div class="review-action-spacing">
-                                <a href="{{ path('app_review_new_album', {'albumId': album.id}) }}" class="btn btn-primary" data-turbo="true">Write a Review</a>
+                                <a href="{{ path('app_album_reviews_new', {'albumId': album.id}) }}" class="btn btn-primary" data-turbo="true">Write a Review</a>
                             </div>
                         {% endif %}
                     </div>
@@ -50,21 +82,49 @@
                 {% endif %}
 
                 <div class="album-show-tracks">
-                    <h3>Track List</h3>
+                    <h2>Track List</h2>
                     <div class="tracks-list">
                         {% for track in album.tracks %}
-                            <a href="{{ path('app_track_show', {'id': track.id}) }}" class="track-item-link">
-                                <div class="track-item">
-                                    <span class="track-number">{{ loop.index }}</span>
-                                    <span class="track-name">{{ track.title }}</span>
-                                    {% if track.duration %}
-                                        <span class="track-duration">{{ track.duration }}</span>
-                                    {% endif %}
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" class="track-arrow">
-                                        <path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/>
-                                    </svg>
-                                </div>
-                            </a>
+                            <div class="track-item-row">
+                                {% if track.isEligibleForItunesPreview() %}
+                                    <div class="track-number-slot track-number-slot--has-preview">
+                                        <a href="{{ path('app_track_show', {'id': track.id}) }}" class="track-number-nav" tabindex="-1">
+                                            <span class="track-number-label">{{ loop.index }}</span>
+                                        </a>
+                                        <button type="button" class="track-number-preview-btn" aria-label="Play 30 second preview for {{ track.title|e('html_attr') }}">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                                <path d="M8 5v14l11-7z"/>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                {% else %}
+                                    <a href="{{ path('app_track_show', {'id': track.id}) }}" class="track-number-slot track-number-slot--solo">
+                                        <span class="track-number-label">{{ loop.index }}</span>
+                                        <span class="track-number-play-icon" aria-hidden="true">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                                                <path d="M8 5v14l11-7z"/>
+                                            </svg>
+                                        </span>
+                                    </a>
+                                {% endif %}
+                                <a href="{{ path('app_track_show', {'id': track.id}) }}" class="track-item-link">
+                                    <div class="track-item">
+                                        <span class="track-name">{{ track.title }}</span>
+                                        {% if track.duration %}
+                                            <span class="track-duration">{{ track.duration }}</span>
+                                        {% endif %}
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" class="track-arrow">
+                                            <path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/>
+                                        </svg>
+                                    </div>
+                                </a>
+                                {% if track.isEligibleForItunesPreview() %}
+                                    {# Hidden: left play delegates here via JS; no visible control on the right #}
+                                    <div class="track-item-preview-slot track-item-preview-slot--hidden" aria-hidden="true">
+                                        {{ include('track/_itunes_preview_lazy.html.twig', { track: track }) }}
+                                    </div>
+                                {% endif %}
+                            </div>
                         {% endfor %}
                     </div>
                 </div>
@@ -72,14 +132,14 @@
                 <div class="album-show-actions">
                     {% set albumUser = album.getUser() %}
                     {% if app.user and albumUser and (albumUser.getId() == app.user.id or is_granted('ROLE_MODERATOR')) %}
-                        <a href="{{ path('app_album_edit', {'id': album.id}) }}" class="btn btn-secondary">Edit Album</a>
+                        <a href="{{ path('app_album_show', {'id': album.id, 'mode': 'edit'}) }}" class="btn btn-secondary">Edit Album</a>
                         {{ include('album/_delete_form.html.twig') }}
                     {% endif %}
                 </div>
 
                 {% if reviewsPagination|length > 0 %}
                     <div class="reviews-section">
-                        <h3>Reviews</h3>
+                        <h2>Reviews</h2>
                         {% for review in reviewsPagination %}
                             <div class="review-item review-item-animated">
                                 <div class="review-item-header">

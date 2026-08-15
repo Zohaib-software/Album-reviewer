@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DataFixtures;
 
 use App\Entity\Album;
@@ -30,13 +32,6 @@ class AlbumFixtures extends Fixture implements DependentFixtureInterface
                 'The ' . $faker->word() . 's',
                 $faker->firstName() . ' & ' . $faker->firstName()
             ]));
-            
-            $trackCount = rand(6, 15);
-            $tracks = [];
-            for ($j = 0; $j < $trackCount; $j++) {
-                $tracks[] = $faker->words(rand(1, 3), true);
-            }
-            $album->setTrackList(implode(', ', $tracks));
 
             $album->setCoverImage('images/image' . $faker->numberBetween(1, 20) . '.jpg');
             $genreKey = $faker->randomElement($genreKeys);

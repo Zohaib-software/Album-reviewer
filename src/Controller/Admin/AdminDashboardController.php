@@ -1,24 +1,24 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controller\Admin;
 
-use App\Entity\User;
 use App\Entity\Album;
 use App\Entity\Genre;
 use App\Entity\Review;
 use App\Entity\Track;
+use App\Entity\User;
 use App\Repository\AlbumRepository;
 use App\Repository\GenreRepository;
 use App\Repository\ReviewRepository;
 use App\Repository\TrackRepository;
 use App\Repository\UserRepository;
-
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminDashboard;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Dashboard;
 use EasyCorp\Bundle\EasyAdminBundle\Config\MenuItem;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractDashboardController;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGenerator;
-
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\RateLimiter;
 
@@ -30,7 +30,7 @@ class AdminDashboardController extends AbstractDashboardController
         private TrackRepository $trackRepository,
         private ReviewRepository $reviewRepository,
         private GenreRepository $genreRepository,
-        private UserRepository $userRepository
+        private UserRepository $userRepository,
     ) {
     }
 
@@ -83,6 +83,7 @@ class AdminDashboardController extends AbstractDashboardController
         if ($this->isGranted('ROLE_ADMIN')) {
             yield MenuItem::section('User Management');
             yield MenuItem::linkToCrud('Users', 'fas fa-users', User::class);
+            yield MenuItem::linkToRoute('API Tools', 'fas fa-code', 'admin_api_tools');
         }
     }
 
@@ -90,11 +91,14 @@ class AdminDashboardController extends AbstractDashboardController
     {
         if ($number >= 1000000) {
             $formatted = $number / 1000000;
-            return ($formatted == (int)$formatted) ? (int)$formatted . 'M' : number_format($formatted, 1) . 'M';
+
+            return ($formatted == (int) $formatted) ? (int) $formatted.'M' : number_format($formatted, 1).'M';
         } elseif ($number >= 1000) {
             $formatted = $number / 1000;
-            return ($formatted == (int)$formatted) ? (int)$formatted . 'K' : number_format($formatted, 1) . 'K';
+
+            return ($formatted == (int) $formatted) ? (int) $formatted.'K' : number_format($formatted, 1).'K';
         }
+
         return (string) $number;
     }
 }

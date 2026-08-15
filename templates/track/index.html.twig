@@ -27,7 +27,8 @@
     <div class="search-bar-container">
         <form method="get" action="{{ path('app_track_index') }}" class="search-form">
             <div class="search-input-wrapper">
-                <input type="text" name="q" placeholder="Search tracks..." value="{{ currentQuery }}" class="search-input" autocomplete="off">
+                <label for="track-search-input" class="visually-hidden">Search tracks</label>
+                <input type="text" name="q" id="track-search-input" placeholder="Search tracks..." value="{{ currentQuery }}" class="search-input" autocomplete="off">
                 <button type="button" class="filter-toggle-btn" id="filterToggleBtn" aria-label="Open filters">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z"/>
@@ -106,12 +107,12 @@
                 </select>
             </div>
             <div class="filter-group">
-                <label>Date From</label>
-                <input type="date" name="dateFrom" value="{{ currentDateFrom }}">
+                <label for="track-date-from">Date From</label>
+                <input type="date" name="dateFrom" id="track-date-from" value="{{ currentDateFrom }}">
             </div>
             <div class="filter-group">
-                <label>Date To</label>
-                <input type="date" name="dateTo" value="{{ currentDateTo }}">
+                <label for="track-date-to">Date To</label>
+                <input type="date" name="dateTo" id="track-date-to" value="{{ currentDateTo }}">
             </div>
             <div class="filter-group">
                 <label>Sort By</label>
@@ -139,21 +140,13 @@
         {% if pagination|length > 0 %}
             <div class="albums-grid">
                 {% for track in pagination %}
-                    <div class="album-card" onclick="window.location.href='{{ path('app_track_show', {'id': track.id}) }}'" style="cursor: pointer;">
+                    <div class="album-card" tabindex="0" role="link" onclick="window.location.href='{{ path('app_track_show', {'id': track.id}) }}'" onkeydown="if(event.key==='Enter') window.location.href='{{ path('app_track_show', {'id': track.id}) }}'" style="cursor: pointer;">
                         <div class="album-card-image">
-                            {% if track.album and track.album.coverImage %}
-                                <img src="{{ asset(track.album.coverImage) }}" alt="{{ track.album.title }}" loading="lazy" decoding="async">
-                            {% else %}
-                                <div class="album-card-placeholder">
-                                    <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor">
-                                        <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
-                                    </svg>
-                                </div>
-                            {% endif %}
+                            <img src="{{ track|track_cover_path|cover_src }}" alt="{{ track.title }}" loading="lazy" decoding="async">
                         </div>
                         <div class="album-card-content">
                             <h3 class="track-card-title">{{ track.title }}</h3>
-                            <p class="album-artist">{{ track.album ? track.album.artist : 'Unknown Artist' }}</p>
+                            <p class="album-artist">{{ track.album ? track.album.artist : (track.artistDisplay ?? 'Unknown Artist') }}</p>
                             {% if track.album %}
                                 <a href="{{ path('app_album_show', {'id': track.album.id}) }}" class="track-info-link" onclick="event.stopPropagation();">
                                     {{ track.album.title }}
@@ -205,8 +198,8 @@
                             <a href="{{ path('app_track_show', {'id': track.id}) }}" class="btn btn-primary">View</a>
                             {% set trackAlbum = track.album %}
                             {% set trackAlbumUser = trackAlbum ? trackAlbum.getUser() : null %}
-                            {% if app.user and (trackAlbum is null or (trackAlbumUser and trackAlbumUser.getId() == app.user.id) or is_granted('ROLE_MODERATOR')) %}
-                                <a href="{{ path('app_track_edit', {'id': track.id}) }}" class="btn btn-secondary">Edit</a>
+                            {% if app.user and (is_granted('ROLE_MODERATOR') or (trackAlbum and trackAlbumUser and trackAlbumUser.getId() == app.user.id)) %}
+                                <a href="{{ path('app_track_show', {'id': track.id, 'mode': 'edit'}) }}" class="btn btn-secondary">Edit</a>
                             {% endif %}
                         </div>
                     </div>
@@ -239,5 +232,6 @@
                 <a href="{{ path('app_track_new') }}" class="btn btn-primary">Create New Track</a>
             </div>
         {% endif %}
+    </div>
     </div>
 {% endblock %}

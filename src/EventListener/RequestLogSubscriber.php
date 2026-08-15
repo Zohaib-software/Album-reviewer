@@ -1,16 +1,18 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\EventListener;
 
 use App\Entity\RequestLog;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\Event\TerminateEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
-use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpKernel\KernelInterface;
 
 class RequestLogSubscriber implements EventSubscriberInterface
@@ -22,9 +24,9 @@ class RequestLogSubscriber implements EventSubscriberInterface
         private LoggerInterface $logger,
         private Security $security,
         private KernelInterface $kernel,
-        private bool $enabled = true
+        private bool $enabled = true,
     ) {
-        if ($this->kernel->getEnvironment() === 'test') {
+        if ('test' === $this->kernel->getEnvironment()) {
             $this->enabled = false;
         }
     }
@@ -91,7 +93,6 @@ class RequestLogSubscriber implements EventSubscriberInterface
             ];
 
             $this->logger->info('HTTP Request', $context);
-
         } catch (\Exception $e) {
             $this->logger->error('Failed to log request', [
                 'error' => $e->getMessage(),
@@ -107,6 +108,7 @@ class RequestLogSubscriber implements EventSubscriberInterface
         $ip = $request->server->get('HTTP_X_FORWARDED_FOR');
         if ($ip) {
             $ips = explode(',', $ip);
+
             return trim($ips[0]);
         }
 
@@ -135,4 +137,3 @@ class RequestLogSubscriber implements EventSubscriberInterface
         return false;
     }
 }
-

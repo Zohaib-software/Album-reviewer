@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controller;
 
 use App\Entity\Album;
@@ -10,21 +12,30 @@ use App\Repository\ReviewRepository;
 use App\Service\AuthorizationService;
 use App\Service\FilterService;
 use App\Service\ImageUploadService;
+use App\Service\LastFmService;
+use App\Service\MusicApiService;
+use App\Service\MusicBrainzReviewImportService;
 use Doctrine\ORM\EntityManagerInterface;
 use Knp\Component\Pager\PaginatorInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\RateLimiter;
 use Symfony\Component\Routing\Attribute\Route;
 
-#[Route('/album')]
+#[Route('/albums')]
 final class AlbumController extends AbstractController
 {
+    use Trait\NotFoundResourceResponseTrait;
+
     public function __construct(
         private readonly ImageUploadService $imageUploadService,
         private readonly AuthorizationService $authorizationService,
-        private readonly FilterService $filterService
+        private readonly FilterService $filterService,
+        private readonly LastFmService $lastFmService,
+        private readonly MusicApiService $musicApiService,
+        private readonly MusicBrainzReviewImportService $musicBrainzReviewImportService,
     ) {
     }
 
@@ -33,14 +44,14 @@ final class AlbumController extends AbstractController
     public function index(
         AlbumRepository $albumRepository,
         PaginatorInterface $paginator,
-        Request $request
+        Request $request,
     ): Response {
         $query = $request->query->get('q', '');
         $genreId = $request->query->getInt('genre', 0);
         $userId = $request->query->getInt('username', 0);
         $artist = $request->query->get('artist', '');
         $rating = $request->query->get('rating', '0');
-        $rating = $rating !== '0' ? (float) $rating : 0.0;
+        $rating = '0' !== $rating ? (float) $rating : 0.0;
         $dateFrom = $request->query->get('dateFrom') ? \DateTimeImmutable::createFromFormat('Y-m-d', $request->query->get('dateFrom')) : null;
         $dateTo = $request->query->get('dateTo') ? \DateTimeImmutable::createFromFormat('Y-m-d', $request->query->get('dateTo')) : null;
         $sort = $request->query->get('sort', 'newest');
@@ -51,18 +62,6 @@ final class AlbumController extends AbstractController
                 $rating = 0.0;
             }
         }
-
-        $debugInfo = [
-            'received_params' => [
-                'query' => $query ?: 'empty',
-                'genreId' => $genreId ?: 0,
-                'userId' => $userId ?: 0,
-                'artist' => $artist ?: 'empty',
-                'rating' => $rating ?: 0,
-                'dateFrom' => $dateFrom ? $dateFrom->format('Y-m-d') : null,
-                'dateTo' => $dateTo ? $dateTo->format('Y-m-d') : null,
-            ]
-        ];
 
         $albums = $albumRepository->search(
             $query ?: null,
@@ -75,9 +74,9 @@ final class AlbumController extends AbstractController
             $sort
         );
 
-        if ($rating !== null) {
+        if ($rating > 0) {
             $roundedRating = (int) round($rating);
-            
+
             $avgRatingsQuery = $albumRepository->createQueryBuilder('a')
                 ->select('a.id, AVG(r.rating) as avgRating')
                 ->leftJoin('a.reviews', 'r')
@@ -85,11 +84,11 @@ final class AlbumController extends AbstractController
                 ->andWhere('r.rating BETWEEN 1 AND 5')
                 ->andWhere('a.user IS NOT NULL')
                 ->groupBy('a.id');
-            
+
             if ($query) {
                 $avgRatingsQuery->leftJoin('a.tracks', 't')
                     ->andWhere('a.title LIKE :query OR a.artist LIKE :query OR t.title LIKE :query')
-                    ->setParameter('query', '%' . $query . '%');
+                    ->setParameter('query', '%'.$query.'%');
             }
             if ($genreId) {
                 $avgRatingsQuery->andWhere('a.genre = :genreId')
@@ -111,9 +110,9 @@ final class AlbumController extends AbstractController
                 $avgRatingsQuery->andWhere('a.createdAt <= :dateTo')
                     ->setParameter('dateTo', $dateTo);
             }
-            
+
             $avgRatings = $avgRatingsQuery->getQuery()->getResult();
-            
+
             $filteredIds = [];
             foreach ($avgRatings as $result) {
                 $avg = (float) $result['avgRating'];
@@ -122,7 +121,7 @@ final class AlbumController extends AbstractController
                     $filteredIds[] = $result['id'];
                 }
             }
-            
+
             if (empty($filteredIds)) {
                 $albums = $albumRepository->createQueryBuilder('a')
                     ->where('1 = 0');
@@ -142,14 +141,6 @@ final class AlbumController extends AbstractController
             }
         }
 
-        $doctrineQuery = $albums->getQuery();
-        $debugInfo['sql'] = $doctrineQuery->getSQL();
-        $debugInfo['sql_params'] = [];
-        foreach ($doctrineQuery->getParameters() as $param) {
-            $debugInfo['sql_params'][$param->getName()] = $param->getValue();
-        }
-        $debugInfo['dql'] = $albums->getDQL();
-
         $pagination = $paginator->paginate(
             $albums,
             $request->query->getInt('page', 1),
@@ -162,21 +153,10 @@ final class AlbumController extends AbstractController
         );
 
         $albumIds = [];
-        $albumTitles = [];
         foreach ($pagination as $album) {
             $albumIds[] = $album->getId();
-            $albumTitles[] = $album->getTitle();
         }
-        
-        $debugInfo['pagination'] = [
-            'total_items' => $pagination->getTotalItemCount(),
-            'current_page' => $pagination->getCurrentPageNumber(),
-            'items_per_page' => $pagination->getItemNumberPerPage(),
-            'items_on_page' => count($albumIds),
-            'album_ids' => $albumIds,
-            'album_titles' => array_slice($albumTitles, 0, 5),
-        ];
-        
+
         if (!empty($albumIds)) {
             $albumRepository->createQueryBuilder('a')
                 ->leftJoin('a.reviews', 'r')
@@ -193,7 +173,7 @@ final class AlbumController extends AbstractController
 
         $template = $request->isXmlHttpRequest() ? 'album/_albums_grid.html.twig' : 'album/index.html.twig';
 
-        $response = $this->render($template, [
+        return $this->render($template, [
             'pagination' => $pagination,
             'genres' => $filterData['genres'],
             'artists' => $filterData['artists'],
@@ -207,60 +187,109 @@ final class AlbumController extends AbstractController
             'currentDateTo' => $request->query->get('dateTo', ''),
             'currentSort' => $sort,
         ]);
-
-        if ($request->isXmlHttpRequest()) {
-            $response->headers->set('X-Debug-Info', json_encode($debugInfo));
-        }
-
-        return $response;
     }
 
-    #[Route('/new', name: 'app_album_new', methods: ['GET', 'POST'])]
+    #[Route('/new', name: 'app_album_new', methods: ['GET'])]
+    #[RateLimiter(name: 'read_operations')]
+    public function newForm(Request $request, EntityManagerInterface $entityManager, GenreRepository $genreRepository): Response
+    {
+        return $this->handleAlbumCreateFormRequest($request, $entityManager, $genreRepository);
+    }
+
+    #[Route(name: 'app_album_create', methods: ['POST'])]
     #[RateLimiter(name: 'content_creation')]
-    public function new(Request $request, EntityManagerInterface $entityManager, GenreRepository $genreRepository): Response
+    public function create(Request $request, EntityManagerInterface $entityManager, GenreRepository $genreRepository): Response
+    {
+        return $this->handleAlbumCreateFormRequest($request, $entityManager, $genreRepository);
+    }
+
+    /** Find or create a local album from a MusicBrainz release group MBID (review pick flow). */
+    #[Route('/imports', name: 'app_album_imports', methods: ['POST'])]
+    #[RateLimiter(name: 'review_creation')]
+    public function importFromMusicBrainz(Request $request, EntityManagerInterface $entityManager): Response
     {
         $this->authorizationService->requireAuthentication();
 
-        $album = new Album();
-        $album->setUser($this->authorizationService->getCurrentUser());
+        $syncAlbumId = $request->request->getInt('sync_album_id');
+        if ($syncAlbumId > 0) {
+            if (!$this->isCsrfTokenValid('album_imports', $request->request->getString('_token'))) {
+                $this->addFlash('error', 'Invalid security token. Please try again.');
 
-        $form = $this->createForm(AlbumType::class, $album);
-        $form->handleRequest($request);
-
-        if ($form->isSubmitted() && $form->isValid()) {
-            $file = $form->get('coverUpload')->getData();
-            if ($file) {
-                $uploadedPath = $this->imageUploadService->upload($file);
-                if ($uploadedPath) {
-                    $album->setCoverImage($uploadedPath);
-                }
+                return $this->redirectToRoute('app_album_show', ['id' => $syncAlbumId, 'mode' => 'edit'], Response::HTTP_SEE_OTHER);
             }
 
-            $this->syncAlbumTracks($album);
+            $album = $entityManager->find(Album::class, $syncAlbumId);
+            if (null === $album) {
+                $this->addFlash('error', 'Album not found.');
 
-            $entityManager->persist($album);
-            $entityManager->flush();
+                return $this->redirectToRoute('app_album_index', [], Response::HTTP_SEE_OTHER);
+            }
 
-            return $this->redirectToRoute('app_album_index');
+            $this->authorizationService->requireAlbumEditPermission($album);
+
+            if (!$album->getMusicbrainzReleaseGroupId()) {
+                $this->addFlash('error', 'This album has no MusicBrainz release group id; nothing to sync.');
+
+                return $this->redirectToRoute('app_album_show', ['id' => $album->getId(), 'mode' => 'edit'], Response::HTTP_SEE_OTHER);
+            }
+
+            try {
+                $mbBundle = $this->musicApiService->getReleaseGroupBundleForUi($album->getMusicbrainzReleaseGroupId());
+
+                $this->musicBrainzReviewImportService->attachCoverFromReleaseGroupIfMissing(
+                    $album,
+                    $mbBundle['preferredReleaseId'] ?? null
+                );
+
+                $this->syncAlbumTracks($album);
+
+                $this->musicBrainzReviewImportService->syncAlbumTracksFromMusicBrainz(
+                    $album,
+                    $mbBundle['tracks'] ?? null
+                );
+
+                $entityManager->flush();
+                $this->addFlash('success', 'Album cover and tracks were synced from MusicBrainz.');
+            } catch (\Throwable) {
+                $this->addFlash('error', 'Could not sync from MusicBrainz. Please try again later.');
+            }
+
+            return $this->redirectToRoute('app_album_show', ['id' => $album->getId(), 'mode' => 'edit'], Response::HTTP_SEE_OTHER);
         }
 
-        $allTracks = $this->getAllTracks($entityManager);
+        if (!$this->isCsrfTokenValid('album_imports', $request->request->getString('_token'))) {
+            $this->addFlash('error', 'Invalid security token. Please try again.');
 
-        $allGenres = $genreRepository->findAll();
+            return $this->redirectToRoute('app_review_suggestions', [], Response::HTTP_SEE_OTHER);
+        }
 
-        return $this->render('album/new.html.twig', [
-            'album' => $album,
-            'form' => $form,
-            'allTracks' => $allTracks,
-            'currentAlbumTrackIds' => [],
-            'allGenres' => $allGenres,
-        ]);
+        $mbid = trim($request->request->getString('mbid'));
+
+        try {
+            $album = $this->musicBrainzReviewImportService->findOrCreateAlbumFromReleaseGroup(
+                $this->authorizationService->getCurrentUser(),
+                $mbid
+            );
+
+            return $this->redirectToRoute('app_album_reviews_new', ['albumId' => $album->getId()], Response::HTTP_SEE_OTHER);
+        } catch (\InvalidArgumentException|\RuntimeException $e) {
+            $this->addFlash('error', $e->getMessage());
+
+            return $this->redirectToRoute('app_review_suggestions', [], Response::HTTP_SEE_OTHER);
+        }
     }
 
-    #[Route('/{id}', name: 'app_album_show', methods: ['GET'])]
+    #[Route('/{id}', name: 'app_album_show', methods: ['GET'], requirements: ['id' => '\d+'])]
     #[RateLimiter(name: 'read_operations')]
-    public function show(Album $album, AlbumRepository $albumRepository, ReviewRepository $reviewRepository, PaginatorInterface $paginator, Request $request): Response
-    {
+    public function show(
+        int $id,
+        AlbumRepository $albumRepository,
+        ReviewRepository $reviewRepository,
+        PaginatorInterface $paginator,
+        Request $request,
+        EntityManagerInterface $entityManager,
+        GenreRepository $genreRepository,
+    ): Response {
         $album = $albumRepository->createQueryBuilder('a')
             ->leftJoin('a.tracks', 't')
             ->addSelect('t')
@@ -270,12 +299,17 @@ final class AlbumController extends AbstractController
             ->addSelect('au')
             ->where('a.id = :id')
             ->andWhere('au.id IS NOT NULL')
-            ->setParameter('id', $album->getId())
+            ->setParameter('id', $id)
             ->getQuery()
             ->getOneOrNullResult();
 
         if (!$album) {
-            throw $this->createNotFoundException('Album not found');
+            return $this->notFoundResourceResponse(
+                'Album not found',
+                'We could not find an album with this link. It may have been removed or the URL is incorrect.',
+                $this->generateUrl('app_album_index'),
+                'Browse albums',
+            );
         }
 
         $avgRatingResult = $albumRepository->createQueryBuilder('a')
@@ -288,10 +322,10 @@ final class AlbumController extends AbstractController
             ->getSingleResult();
 
         $averageRating = null;
-        $reviewCount = (int)($avgRatingResult['reviewCount'] ?? 0);
-        
-        if ($reviewCount > 0 && $avgRatingResult['avgRating'] !== null) {
-            $avg = (float)$avgRatingResult['avgRating'];
+        $reviewCount = (int) ($avgRatingResult['reviewCount'] ?? 0);
+
+        if ($reviewCount > 0 && null !== $avgRatingResult['avgRating']) {
+            $avg = (float) $avgRatingResult['avgRating'];
             if ($avg >= 1 && $avg <= 5) {
                 $averageRating = min(round($avg), 5.0);
             }
@@ -311,21 +345,65 @@ final class AlbumController extends AbstractController
             ['distinct' => false]
         );
 
+        if ('edit' === $request->query->get('mode')) {
+            $this->authorizationService->requireAlbumEditPermission($album);
+
+            $form = $this->createForm(AlbumType::class, $album);
+            $form->get('currentCoverImage')->setData($album->getCoverImage());
+            $form->handleRequest($request);
+
+            $allTracks = $this->getAllTracks($entityManager);
+            $allGenres = $genreRepository->findAll();
+
+            $currentAlbumTrackIds = [];
+            foreach ($album->getTracks() as $track) {
+                if ($track->getId()) {
+                    $currentAlbumTrackIds[] = $track->getId();
+                }
+            }
+
+            return $this->render('album/edit.html.twig', [
+                'album' => $album,
+                'form' => $form->createView(),
+                'allTracks' => $allTracks,
+                'currentAlbumTrackIds' => $currentAlbumTrackIds,
+                'allGenres' => $allGenres,
+            ]);
+        }
+
+        $albumArtist = trim((string) ($album->getArtist() ?? ''));
+        $lastFmArtist = $this->lastFmService->getArtistInfoForDisplay($albumArtist);
+        $lastFmSimilar = '' !== $albumArtist
+            ? $this->lastFmService->getSimilarArtists($albumArtist)
+            : [];
+
         return $this->render('album/show.html.twig', [
             'album' => $album,
             'averageRating' => $averageRating ? (int) round($averageRating) : null,
             'reviewCount' => $reviewCount,
             'reviewsPagination' => $reviewsPagination,
+            'lastFmArtist' => $lastFmArtist,
+            'lastFmSimilar' => $lastFmSimilar,
         ]);
     }
 
-    #[Route('/{id}/edit', name: 'app_album_edit', methods: ['GET', 'POST'])]
+    #[Route('/{id}', name: 'app_album_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
     #[RateLimiter(name: 'content_editing')]
-    public function edit(Request $request, Album $album, EntityManagerInterface $entityManager, GenreRepository $genreRepository): Response
+    public function update(Request $request, int $id, EntityManagerInterface $entityManager, GenreRepository $genreRepository): Response
     {
+        $album = $entityManager->find(Album::class, $id);
+        if (null === $album) {
+            return $this->notFoundResourceResponse(
+                'Album not found',
+                'We could not find an album with this link.',
+                $this->generateUrl('app_album_index'),
+                'Browse albums',
+            );
+        }
+
         $this->authorizationService->requireAlbumEditPermission($album);
 
-        $form = $this->createForm(AlbumType::class, $album);
+        $form = $this->createForm(AlbumType::class, $album, ['method' => 'PUT']);
         $form->get('currentCoverImage')->setData($album->getCoverImage());
 
         $form->handleRequest($request);
@@ -352,7 +430,7 @@ final class AlbumController extends AbstractController
 
         $allTracks = $this->getAllTracks($entityManager);
         $allGenres = $genreRepository->findAll();
-        
+
         $currentAlbumTrackIds = [];
         foreach ($album->getTracks() as $track) {
             if ($track->getId()) {
@@ -362,25 +440,100 @@ final class AlbumController extends AbstractController
 
         return $this->render('album/edit.html.twig', [
             'album' => $album,
-            'form' => $form,
+            'form' => $form->createView(),
             'allTracks' => $allTracks,
             'currentAlbumTrackIds' => $currentAlbumTrackIds,
             'allGenres' => $allGenres,
         ]);
     }
 
-    #[Route('/{id}', name: 'app_album_delete', methods: ['POST'])]
+    #[Route('/{id}', name: 'app_album_delete', methods: ['POST'], requirements: ['id' => '\d+'])]
     #[RateLimiter(name: 'content_deletion')]
-    public function delete(Request $request, Album $album, EntityManagerInterface $entityManager): Response
+    public function delete(Request $request, int $id, EntityManagerInterface $entityManager): Response
     {
+        $album = $entityManager->find(Album::class, $id);
+        if (null === $album) {
+            return $this->notFoundResourceResponse(
+                'Album not found',
+                'We could not find an album with this link.',
+                $this->generateUrl('app_album_index'),
+                'Browse albums',
+            );
+        }
+
         $this->authorizationService->requireAlbumEditPermission($album);
 
-        if ($this->isCsrfTokenValid('delete' . $album->getId(), $request->getPayload()->getString('_token'))) {
+        if ($this->isCsrfTokenValid('delete'.$album->getId(), $request->getPayload()->getString('_token'))) {
             $entityManager->remove($album);
             $entityManager->flush();
         }
 
         return $this->redirectToRoute('app_album_index');
+    }
+
+    private function handleAlbumCreateFormRequest(
+        Request $request,
+        EntityManagerInterface $entityManager,
+        GenreRepository $genreRepository,
+    ): Response {
+        $this->authorizationService->requireAuthentication();
+
+        $album = new Album();
+        $album->setUser($this->authorizationService->getCurrentUser());
+
+        $form = $this->createForm(AlbumType::class, $album);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted()) {
+            $title = trim((string) $album->getTitle());
+            if ('' === $title) {
+                $form->get('title')->addError(new FormError('Title is required.'));
+            }
+        }
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $file = $form->get('coverUpload')->getData();
+            if ($file) {
+                $uploadedPath = $this->imageUploadService->upload($file);
+                if ($uploadedPath) {
+                    $album->setCoverImage($uploadedPath);
+                }
+            }
+
+            $mbBundle = null;
+            if ($album->getMusicbrainzReleaseGroupId()) {
+                $mbBundle = $this->musicApiService->getReleaseGroupBundleForUi($album->getMusicbrainzReleaseGroupId());
+            }
+
+            $this->musicBrainzReviewImportService->attachCoverFromReleaseGroupIfMissing(
+                $album,
+                $mbBundle['preferredReleaseId'] ?? null
+            );
+
+            $this->syncAlbumTracks($album);
+
+            $entityManager->persist($album);
+            $entityManager->flush();
+
+            $this->musicBrainzReviewImportService->syncAlbumTracksFromMusicBrainz(
+                $album,
+                $mbBundle['tracks'] ?? null
+            );
+
+            return $this->redirectToRoute('app_album_index');
+        }
+
+        $allTracks = $this->getAllTracks($entityManager);
+
+        $allGenres = $genreRepository->findAll();
+
+        return $this->render('album/new.html.twig', [
+            'album' => $album,
+            'form' => $form->createView(),
+            'allTracks' => $allTracks,
+            'currentAlbumTrackIds' => [],
+            'allGenres' => $allGenres,
+        ], new Response(status: Response::HTTP_OK));
     }
 
     private function syncAlbumTracks(Album $album): void
@@ -396,6 +549,7 @@ final class AlbumController extends AbstractController
     private function getAllTracks(EntityManagerInterface $entityManager): array
     {
         $trackRepository = $entityManager->getRepository(\App\Entity\Track::class);
+
         return $trackRepository->createQueryBuilder('t')
             ->leftJoin('t.album', 'a')
             ->addSelect('a')

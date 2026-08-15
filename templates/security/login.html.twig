@@ -34,8 +34,8 @@
             {% endif %}
 
             <div class="form-group">
-                <label for="inputEmail">Email / Username</label>
-                <input type="text" value="{{ last_username }}" name="email" id="inputEmail" class="form-control" autocomplete="username" required autofocus>
+                <label for="inputLogin">Username or email</label>
+                <input type="text" value="{{ last_username }}" name="login" id="inputLogin" class="form-control" autocomplete="username" required autofocus placeholder="e.g. admin or admin@test.com">
             </div>
 
             <div class="form-group">
@@ -57,4 +57,32 @@
         </form>
     </div>
 </div>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script type="module">
+        import { requestToken } from '/assets/oauth-api.js';
+
+        const form = document.querySelector('form.album-form');
+        if (form) {
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+
+                const username = document.getElementById('inputLogin')?.value;
+                const password = document.getElementById('inputPassword')?.value;
+
+                if (username && password) {
+                    try {
+                        await requestToken(username, password);
+                    } catch (err) {
+                        // token acquisition failed — still let the form submit
+                        // so Symfony's own session auth can handle it
+                    }
+                }
+
+                form.submit();
+            });
+        }
+    </script>
 {% endblock %}

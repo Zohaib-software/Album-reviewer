@@ -1,14 +1,19 @@
 <?php
 
-use Symfony\Component\Dotenv\Dotenv;
+declare(strict_types=1);
 
-require dirname(__DIR__).'/vendor/autoload.php';
+/**
+ * PHPUnit entry: require Composer autoload. Exits non-zero if vendor/ is absent (e.g. CI without composer install).
+ */
 
-if (method_exists(Dotenv::class, 'bootEnv')) {
-    (new Dotenv())->bootEnv(dirname(__DIR__).'/.env');
+$autoload = dirname(__DIR__).'/vendor/autoload.php';
+if (!is_file($autoload)) {
+    fwrite(STDERR, "Missing Composer autoload at {$autoload}. Install dependencies (vendor/) before running PHPUnit.\n");
+    exit(1);
 }
 
-if ($_SERVER['APP_DEBUG']) {
-    umask(0000);
-}
+require $autoload;
+
+require_once __DIR__.'/Support/OAuthClientTestBootstrap.php';
+App\Tests\Support\OAuthClientTestBootstrap::ensureClient();
 

@@ -1,27 +1,21 @@
 // Prevent multiple initializations
 if (window.reviewSearchInitialized) {
-    // Already initialized, skip
 } else {
     window.reviewSearchInitialized = true;
     
     function initReviewSearch() {
         const reviewsGrid = document.querySelector('.reviews-grid');
         
-        // Early return if elements don't exist
         if (!reviewsGrid) return;
         
-        // CRITICAL: Only initialize on reviews page
-        // Check 1: URL pathname must be exactly /review (not /review/123)
         const pathname = window.location.pathname;
-        if (pathname !== '/review') {
-            return; // Not on review index page
+        if (pathname !== '/reviews') {
+            return;
         }
         
-        // Get sidebar form
         const filtersForm = document.querySelector('#filterSidebar .filters-form');
         if (!filtersForm) return;
         
-        // All checks passed - this is definitely the reviews page
         const searchInput = document.querySelector('.search-input');
         const albumSelect = filtersForm.querySelector('select[name="album"]');
         const trackSelect = filtersForm.querySelector('select[name="track"]');
@@ -36,11 +30,10 @@ if (window.reviewSearchInitialized) {
         let isSearching = false;
         let currentAbortController = null;
         let lastSearchTriggerTime = 0;
-        const DEBOUNCE_DELAY = 500; // Increased to allow more time for typing
-        const SEARCH_COOLDOWN = 50; // Prevent duplicate searches within 50ms (reduced to allow faster typing)
+        const DEBOUNCE_DELAY = 500;
+        const SEARCH_COOLDOWN = 50;
         
         function getFormData() {
-            // Get search value from main search input or hidden input in sidebar form
             const searchValue = searchInput ? searchInput.value : (filtersForm ? (filtersForm.querySelector('input[name="q"]')?.value || '') : '');
             return {
                 q: searchValue,
@@ -55,26 +48,22 @@ if (window.reviewSearchInitialized) {
         }
         
         function performSearch(resetPage = true, isQueued = false) {
-            // Prevent duplicate searches within cooldown period (but allow queued searches)
             if (!isQueued) {
                 const now = Date.now();
                 if (now - lastSearchTriggerTime < SEARCH_COOLDOWN) {
-                    return; // Skip this search, it's too soon after the last one
+                    return;
                 }
                 lastSearchTriggerTime = now;
             }
             
-            // Cancel any in-flight request immediately
             if (currentAbortController) {
                 currentAbortController.abort();
                 currentAbortController = null;
             }
             
-            // If already searching, queue this request to run after current one completes
             if (isSearching) {
-                // Store the parameters and retry after a short delay
                 setTimeout(function() {
-                    performSearch(resetPage, true); // Mark as queued
+                    performSearch(resetPage, true);
                 }, 50);
                 return;
             }
@@ -116,7 +105,6 @@ if (window.reviewSearchInitialized) {
                     updateContent(html);
                     updateURL(params);
                 } catch (error) {
-                    console.error('Error updating content:', error);
                     throw error;
                 }
                 isSearching = false;
@@ -124,12 +112,10 @@ if (window.reviewSearchInitialized) {
             })
             .catch(error => {
                 if (error.name === 'AbortError') {
-                    // Request was cancelled, reset state
                     isSearching = false;
                     currentAbortController = null;
                     return;
                 }
-                console.error('Search error:', error);
                 isSearching = false;
                 currentAbortController = null;
             });
@@ -159,39 +145,32 @@ if (window.reviewSearchInitialized) {
             }
         }
         
-        // Debounced search for input field
         if (searchInput) {
             searchInput.addEventListener('input', function(e) {
-                // Clear any existing timeout
                 if (searchTimeout) {
                     clearTimeout(searchTimeout);
                     searchTimeout = null;
                 }
-                // Set new timeout for debounced search
                 searchTimeout = setTimeout(function() {
-                    searchTimeout = null; // Clear the timeout variable when it executes
+                    searchTimeout = null;
                     performSearch(true);
                 }, DEBOUNCE_DELAY);
             });
             
-            // Handle Enter key specifically on search input - cancel debounce and search immediately
             searchInput.addEventListener('keydown', function(e) {
                 if (e.key === 'Enter') {
                     e.preventDefault();
                     e.stopPropagation();
                     e.stopImmediatePropagation();
-                    // Cancel any pending debounced search and clear the timeout variable
                     if (searchTimeout) {
                         clearTimeout(searchTimeout);
                         searchTimeout = null;
                     }
-                    performSearch(true); // Search immediately
+                    performSearch(true);
                 }
             }, { passive: false, capture: true });
         }
         
-        // Immediate search for select/date fields
-        // Use a single delegated event listener to prevent duplicates
         if (filtersForm) {
             filtersForm.addEventListener('change', function(e) {
                 const target = e.target;
@@ -208,8 +187,6 @@ if (window.reviewSearchInitialized) {
             }, { passive: false, capture: true });
         }
         
-        // Form submit handler - prevent native form submission
-        // Only handle submit if it wasn't already triggered by Enter key (which is handled by keydown)
         if (filtersForm) {
             filtersForm.addEventListener('submit', function(e) {
                 e.preventDefault();
@@ -219,7 +196,6 @@ if (window.reviewSearchInitialized) {
                     clearTimeout(searchTimeout);
                     searchTimeout = null;
                 }
-                // Only perform search if not triggered recently (likely by Enter key)
                 const now = Date.now();
                 if (now - lastSearchTriggerTime >= SEARCH_COOLDOWN) {
                     performSearch(true);
@@ -227,7 +203,6 @@ if (window.reviewSearchInitialized) {
             }, { passive: false, capture: true });
         }
         
-        // Pagination click handler
         document.addEventListener('click', function(e) {
             const paginationLink = e.target.closest('.navigation a');
             if (paginationLink) {
@@ -260,8 +235,7 @@ if (window.reviewSearchInitialized) {
                         updateURL(params);
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                     })
-                    .catch(error => {
-                        console.error('Pagination error:', error);
+                    .catch(() => {
                         window.location.href = href;
                     });
                 }
@@ -269,7 +243,6 @@ if (window.reviewSearchInitialized) {
         });
     }
     
-    // Initialize on DOM ready
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', initReviewSearch);
     } else {

@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ page_title|default('Not found') }}{% endblock %}
+
+{% block body %}
+<div class="error-container" style="max-width: 600px; margin: 2rem auto; padding: 2rem; text-align: center;">
+    <h1 style="color: #1db954; margin-bottom: 1rem;">{{ headline|default('Not found') }}</h1>
+    <p style="margin-bottom: 1.5rem; color: #b3b3b3;">{{ message|default('The page you requested could not be found.') }}</p>
+    <a href="{{ back_href }}" class="btn btn-primary" style="display: inline-block; padding: 0.75rem 2rem; background-color: #1db954; color: white; text-decoration: none; border-radius: 4px;">{{ back_text|default('Go back') }}</a>
+</div>
+{% endblock %}

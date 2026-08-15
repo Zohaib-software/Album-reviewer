@@ -1,11 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Entity;
 
 use App\Repository\UserRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use JMS\Serializer\Annotation\ExclusionPolicy;
+use JMS\Serializer\Annotation\Expose;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -16,8 +20,10 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\UniqueConstraint(name: 'UNIQ_USERNAME', fields: ['username'])]
 #[UniqueEntity(fields: ['email'], message: 'There is already an account with this email')]
 #[UniqueEntity(fields: ['username'], message: 'This username is already taken')]
+#[ExclusionPolicy('all')]
 class User implements UserInterface, PasswordAuthenticatedUserInterface
 {
+    #[Expose]
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -39,6 +45,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         pattern: '/^[a-zA-Z0-9_-]+$/',
         message: 'Username can only contain letters, numbers, underscores, and hyphens.'
     )]
+    #[Expose]
     private ?string $username = null;
 
     #[ORM\Column]
@@ -59,7 +66,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     #[ORM\OneToMany(targetEntity: Review::class, mappedBy: 'user')]
     private Collection $reviews;
-
 
     public function getId(): ?int
     {
@@ -117,9 +123,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
             return 'Admin';
         } elseif (in_array('ROLE_MODERATOR', $roles)) {
             return 'Moderator';
-        } else {
-            return 'User';
         }
+
+        return 'User';
     }
 
     public function getPassword(): ?string
@@ -141,7 +147,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
             'email' => $this->email,
             'username' => $this->username,
             'roles' => $this->roles,
-            'password' => hash('crc32c', $this->password),
         ];
     }
 
@@ -156,7 +161,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $this->reviews = new ArrayCollection();
     }
 
-    #[\Deprecated]
     public function eraseCredentials(): void
     {
     }

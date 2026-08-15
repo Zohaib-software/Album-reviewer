@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Service;
 
 use Symfony\Component\HttpFoundation\File\Exception\FileException;
@@ -38,7 +40,7 @@ class ImageUploadService
         ?int $maxHeight = null,
         bool $compress = true,
         ?int $minWidth = null,
-        ?int $minHeight = null
+        ?int $minHeight = null,
     ): ?string {
         if (!$file instanceof UploadedFile) {
             return null;
@@ -48,14 +50,14 @@ class ImageUploadService
 
         $extension = $this->getSecureExtension($file);
         $filename = $this->generateUniqueFilename($file->getClientOriginalName(), $extension);
-        $fullUploadPath = $this->projectDir . '/public/' . $uploadDir;
+        $fullUploadPath = $this->projectDir.'/public/'.$uploadDir;
 
         $this->ensureDirectoryExists($fullUploadPath);
 
-        $targetPath = $fullUploadPath . '/' . $filename;
+        $targetPath = $fullUploadPath.'/'.$filename;
 
-        $this->processAndSaveImage(
-            $file,
+        $this->processAndSaveImageFromPath(
+            $file->getPathname(),
             $targetPath,
             $maxWidth ?? self::DEFAULT_MAX_WIDTH,
             $maxHeight ?? self::DEFAULT_MAX_HEIGHT,
@@ -64,7 +66,123 @@ class ImageUploadService
             $compress
         );
 
-        return $uploadDir . '/' . $filename;
+        return $uploadDir.'/'.$filename;
+    }
+
+    /**
+     * Import an image already on disk (e.g. after downloading remote cover art) into public uploads.
+     *
+     * @return non-empty-string|null Relative path under public/ (e.g. images/covers/cover_xxx.jpg)
+     */
+    public function importFromFilesystemPath(string $absolutePath, string $uploadDir = 'images/covers'): ?string
+    {
+        if (!is_file($absolutePath) || !is_readable($absolutePath)) {
+            return null;
+        }
+
+        $imageInfo = @getimagesize($absolutePath);
+        if (false === $imageInfo) {
+            return null;
+        }
+
+        $imageType = $imageInfo[2];
+        $extension = match ($imageType) {
+            IMAGETYPE_JPEG => 'jpg',
+            IMAGETYPE_PNG => 'png',
+            IMAGETYPE_WEBP => 'webp',
+            default => null,
+        };
+        if (null === $extension) {
+            return null;
+        }
+
+        $filename = 'cover_'.uniqid('', true).'.'.$extension;
+        $fullUploadPath = $this->projectDir.'/public/'.$uploadDir;
+        $this->ensureDirectoryExists($fullUploadPath);
+        $targetPath = $fullUploadPath.'/'.$filename;
+
+        try {
+            $this->processAndSaveImageFromPath(
+                $absolutePath,
+                $targetPath,
+                self::DEFAULT_MAX_WIDTH,
+                self::DEFAULT_MAX_HEIGHT,
+                null,
+                null,
+                true
+            );
+        } catch (FileException) {
+            return null;
+        }
+
+        return $uploadDir.'/'.$filename;
+    }
+
+    /**
+     * Import into a fixed path under public/. If the file already exists and is non-empty, returns that path without reprocessing.
+     *
+     * @param string $relativePathUnderPublic e.g. images/covers/mb_{uuid}.jpg
+     *
+     * @return non-empty-string|null Relative path under public/
+     */
+    public function importFromFilesystemPathToNamedFile(string $absoluteSourcePath, string $relativePathUnderPublic): ?string
+    {
+        $relativePathUnderPublic = ltrim(str_replace('\\', '/', $relativePathUnderPublic), '/');
+        if ('' === $relativePathUnderPublic || str_contains($relativePathUnderPublic, '..')) {
+            return null;
+        }
+
+        $fullTarget = $this->projectDir.'/public/'.$relativePathUnderPublic;
+        if (is_file($fullTarget) && filesize($fullTarget) > 0) {
+            return $relativePathUnderPublic;
+        }
+
+        if (!is_file($absoluteSourcePath) || !is_readable($absoluteSourcePath)) {
+            return null;
+        }
+
+        $imageInfo = @getimagesize($absoluteSourcePath);
+        if (false === $imageInfo) {
+            return null;
+        }
+
+        $targetExtension = strtolower((string) pathinfo($fullTarget, PATHINFO_EXTENSION));
+        if (!\in_array($targetExtension, self::ALLOWED_EXTENSIONS, true)) {
+            return null;
+        }
+
+        $dir = \dirname($fullTarget);
+        $this->ensureDirectoryExists($dir);
+
+        try {
+            $this->processAndSaveImageFromPath(
+                $absoluteSourcePath,
+                $fullTarget,
+                self::DEFAULT_MAX_WIDTH,
+                self::DEFAULT_MAX_HEIGHT,
+                null,
+                null,
+                true
+            );
+        } catch (FileException) {
+            return null;
+        }
+
+        return $relativePathUnderPublic;
+    }
+
+    /**
+     * Whether public/{relativePath} exists and is a non-empty file.
+     */
+    public function publicFileExists(string $relativePathUnderPublic): bool
+    {
+        $relativePathUnderPublic = ltrim(str_replace('\\', '/', $relativePathUnderPublic), '/');
+        if ('' === $relativePathUnderPublic || str_contains($relativePathUnderPublic, '..')) {
+            return false;
+        }
+        $full = $this->projectDir.'/public/'.$relativePathUnderPublic;
+
+        return is_file($full) && filesize($full) > 0;
     }
 
     private function validateFile(UploadedFile $file): void
@@ -74,28 +192,22 @@ class ImageUploadService
         }
 
         if ($file->getSize() > self::MAX_FILE_SIZE) {
-            throw new FileException(
-                sprintf('File size exceeds maximum allowed size of %dMB.', self::MAX_FILE_SIZE / 1024 / 1024)
-            );
+            throw new FileException(sprintf('File size exceeds maximum allowed size of %dMB.', self::MAX_FILE_SIZE / 1024 / 1024));
         }
 
         $imageInfo = @getimagesize($file->getPathname());
-        if ($imageInfo === false) {
+        if (false === $imageInfo) {
             throw new FileException('File is not a valid image or could not be read.');
         }
 
         $detectedMimeType = $imageInfo['mime'] ?? null;
         if (!$detectedMimeType || !in_array($detectedMimeType, self::ALLOWED_MIME_TYPES, true)) {
-            throw new FileException(
-                sprintf('Invalid image type: %s. Allowed types: %s', $detectedMimeType ?? 'unknown', implode(', ', self::ALLOWED_MIME_TYPES))
-            );
+            throw new FileException(sprintf('Invalid image type: %s. Allowed types: %s', $detectedMimeType ?? 'unknown', implode(', ', self::ALLOWED_MIME_TYPES)));
         }
 
         $mimeType = $file->getMimeType();
         if (!in_array($mimeType, self::ALLOWED_MIME_TYPES, true)) {
-            throw new FileException(
-                sprintf('Invalid MIME type: %s. Allowed types: %s', $mimeType, implode(', ', self::ALLOWED_MIME_TYPES))
-            );
+            throw new FileException(sprintf('Invalid MIME type: %s. Allowed types: %s', $mimeType, implode(', ', self::ALLOWED_MIME_TYPES)));
         }
 
         if ($mimeType !== $detectedMimeType) {
@@ -130,7 +242,7 @@ class ImageUploadService
             $sanitized = 'image';
         }
 
-        return $sanitized . '_' . uniqid('', true) . '.' . $extension;
+        return $sanitized.'_'.uniqid('', true).'.'.$extension;
     }
 
     private function ensureDirectoryExists(string $directory): void
@@ -142,36 +254,36 @@ class ImageUploadService
         }
     }
 
-    private function processAndSaveImage(
-        UploadedFile $file,
+    private function processAndSaveImageFromPath(
+        string $sourcePath,
         string $targetPath,
         int $maxWidth,
         int $maxHeight,
         ?int $minWidth,
         ?int $minHeight,
-        bool $compress
+        bool $compress,
     ): void {
         if (!extension_loaded('gd')) {
             throw new FileException('GD extension is not available.');
         }
 
-        $imageInfo = @getimagesize($file->getPathname());
-        if ($imageInfo === false) {
+        $imageInfo = @getimagesize($sourcePath);
+        if (false === $imageInfo) {
             throw new FileException('Unable to read image file.');
         }
 
         [$originalWidth, $originalHeight, $imageType] = $imageInfo;
 
-        if ($minWidth !== null && $originalWidth < $minWidth) {
+        if (null !== $minWidth && $originalWidth < $minWidth) {
             throw new FileException(sprintf('Image width must be at least %d pixels.', $minWidth));
         }
 
-        if ($minHeight !== null && $originalHeight < $minHeight) {
+        if (null !== $minHeight && $originalHeight < $minHeight) {
             throw new FileException(sprintf('Image height must be at least %d pixels.', $minHeight));
         }
 
-        $sourceImage = $this->createImageResource($file->getPathname(), $imageType);
-        if ($sourceImage === false) {
+        $sourceImage = $this->createImageResource($sourcePath, $imageType);
+        if (false === $sourceImage) {
             throw new FileException('Unable to create image resource.');
         }
 
@@ -180,7 +292,7 @@ class ImageUploadService
         $targetExtension = strtolower(pathinfo($targetPath, PATHINFO_EXTENSION));
         $outputImage = imagecreatetruecolor($newWidth, $newHeight);
 
-        if ($targetExtension === 'png' || $targetExtension === 'webp') {
+        if ('png' === $targetExtension || 'webp' === $targetExtension) {
             imagealphablending($outputImage, false);
             imagesavealpha($outputImage, true);
             $transparent = imagecolorallocatealpha($outputImage, 0, 0, 0, 127);
@@ -268,8 +380,8 @@ class ImageUploadService
             return false;
         }
 
-        $fullPath = $this->projectDir . '/public/' . ltrim($filePath, '/');
-        
+        $fullPath = $this->projectDir.'/public/'.ltrim($filePath, '/');
+
         if (!file_exists($fullPath)) {
             return false;
         }
@@ -281,4 +393,3 @@ class ImageUploadService
         return unlink($fullPath);
     }
 }
-

@@ -9,8 +9,23 @@
             <a href="{{ path('app_track_index') }}" class="back-link">← Back to Tracks</a>
         </div>
 
+        {% if track.musicbrainzRecordingId %}
+            <div class="form-page-header mb-sync-actions" style="margin-bottom: 1rem;">
+                <form method="post" action="{{ path('app_track_imports') }}" class="inline-form">
+                    <input type="hidden" name="_token" value="{{ csrf_token('track_imports') }}">
+                    <input type="hidden" name="sync_track_id" value="{{ track.id }}">
+                    <button type="submit" class="btn btn-secondary">Fetch cover from MusicBrainz</button>
+                </form>
+            </div>
+        {% endif %}
+
         <div class="form-wrapper">
-            {{ include('track/_form.html.twig') }}
+            {{ include('track/_form.html.twig', {
+                form: form,
+                track: track,
+                form_action: path('app_track_update', {id: track.id}),
+                form_method: 'PUT'
+            }) }}
         </div>
     </div>
 {% endblock %}

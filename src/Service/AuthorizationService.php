@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Service;
 
 use App\Entity\Album;
@@ -12,14 +14,14 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * Service for handling authorization and access control logic.
- * 
+ *
  * This service centralizes all authorization checks to ensure DRY principles
  * and consistent access control across the application.
  */
 class AuthorizationService
 {
     public function __construct(
-        private readonly Security $security
+        private readonly Security $security,
     ) {
     }
 
@@ -39,6 +41,7 @@ class AuthorizationService
      * Checks if the current user can edit an album.
      *
      * @param Album $album The album to check
+     *
      * @return bool True if user can edit, false otherwise
      */
     public function canEditAlbum(Album $album): bool
@@ -60,7 +63,8 @@ class AuthorizationService
      * Ensures the current user can edit an album.
      *
      * @param Album $album The album to check
-     * @throws NotFoundHttpException if album user is not found
+     *
+     * @throws NotFoundHttpException     if album user is not found
      * @throws AccessDeniedHttpException if user cannot edit
      */
     public function requireAlbumEditPermission(Album $album): void
@@ -81,6 +85,7 @@ class AuthorizationService
      * Checks if the current user can edit a track.
      *
      * @param Track $track The track to check
+     *
      * @return bool True if user can edit, false otherwise
      */
     public function canEditTrack(Track $track): bool
@@ -90,24 +95,30 @@ class AuthorizationService
             return false;
         }
 
+        if ($this->security->isGranted('ROLE_MODERATOR')) {
+            return true;
+        }
+
         $album = $track->getAlbum();
-        if (!$album) {
-            return false;
+        if ($album) {
+            $albumUser = $album->getUser();
+            if (!$albumUser) {
+                return false;
+            }
+
+            return $albumUser->getId() === $user->getId();
         }
 
-        $albumUser = $album->getUser();
-        if (!$albumUser) {
-            return false;
-        }
-
-        return $albumUser->getId() === $user->getId() || $this->security->isGranted('ROLE_MODERATOR');
+        // Standalone track (e.g. MusicBrainz import): only moderators may edit metadata
+        return false;
     }
 
     /**
      * Ensures the current user can edit a track.
      *
      * @param Track $track The track to check
-     * @throws NotFoundHttpException if album user is not found
+     *
+     * @throws NotFoundHttpException     if album user is not found
      * @throws AccessDeniedHttpException if user cannot edit
      */
     public function requireTrackEditPermission(Track $track): void
@@ -120,17 +131,26 @@ class AuthorizationService
             if (!$albumUser) {
                 throw new NotFoundHttpException('Album user not found');
             }
-
-            if (!$this->canEditTrack($track)) {
-                throw new AccessDeniedHttpException('You cannot edit this track.');
-            }
         }
+
+        if (!$this->canEditTrack($track)) {
+            throw new AccessDeniedHttpException('You cannot edit this track.');
+        }
+    }
+
+    /**
+     * Whether the current user may perform moderator-only actions (ROLE_ADMIN implies ROLE_MODERATOR).
+     */
+    public function isModerator(): bool
+    {
+        return $this->security->isGranted('ROLE_MODERATOR');
     }
 
     /**
      * Checks if the current user can edit a review.
      *
      * @param Review $review The review to check
+     *
      * @return bool True if user can edit, false otherwise
      */
     public function canEditReview(Review $review): bool
@@ -152,6 +172,7 @@ class AuthorizationService
      * Ensures the current user can edit a review.
      *
      * @param Review $review The review to check
+     *
      * @throws AccessDeniedHttpException if user cannot edit
      */
     public function requireReviewEditPermission(Review $review): void
@@ -195,7 +216,7 @@ class AuthorizationService
     public function getCurrentUser(): ?User
     {
         $user = $this->security->getUser();
+
         return $user instanceof User ? $user : null;
     }
 }
-

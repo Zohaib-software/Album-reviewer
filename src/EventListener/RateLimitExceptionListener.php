@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\EventListener;
 
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
@@ -12,7 +14,7 @@ use Twig\Environment;
 class RateLimitExceptionListener implements EventSubscriberInterface
 {
     public function __construct(
-        private Environment $twig
+        private Environment $twig,
     ) {
     }
 
@@ -26,23 +28,29 @@ class RateLimitExceptionListener implements EventSubscriberInterface
     public function onKernelException(ExceptionEvent $event): void
     {
         $exception = $event->getThrowable();
-        
+
         if (!$exception instanceof TooManyRequestsHttpException) {
             return;
         }
 
+        // JSON for /api/* is handled by App\EventListener\ApiExceptionSubscriber (after ErrorListener).
+        if (str_starts_with($event->getRequest()->getPathInfo(), '/api')) {
+            return;
+        }
+
+        $retryAfter = $exception->getHeaders()['Retry-After'] ?? null;
+
         $response = new Response(
             $this->twig->render('error/rate_limit.html.twig', [
-                'retryAfter' => $exception->getRetryAfter(),
+                'retryAfter' => $retryAfter,
             ]),
             Response::HTTP_TOO_MANY_REQUESTS
         );
-        
-        if ($exception->getRetryAfter()) {
-            $response->headers->set('Retry-After', (string) $exception->getRetryAfter());
+
+        foreach ($exception->getHeaders() as $name => $value) {
+            $response->headers->set($name, $value);
         }
-        
+
         $event->setResponse($response);
     }
 }
-

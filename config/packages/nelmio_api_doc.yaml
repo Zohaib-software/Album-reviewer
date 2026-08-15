@@ -1,0 +1,291 @@
+nelmio_api_doc:
+    documentation:
+        info:
+            title: 'Music Album Review API'
+            description: 'RESTful API for managing music album reviews'
+            version: 1.0.0
+            contact:
+                name: 'API Support'
+            license:
+                name: MIT
+        servers:
+            - url: /
+              description: 'Local development'
+        tags:
+            - name: Authentication
+            - name: Albums
+            - name: Tracks
+            - name: Genres
+            - name: Reviews
+        components:
+            securitySchemes:
+                bearerAuth:
+                    type: http
+                    scheme: bearer
+                    bearerFormat: JWT
+            schemas:
+                Pagination:
+                    type: object
+                    required: [page, limit, total, pages]
+                    properties:
+                        page: { type: integer }
+                        limit: { type: integer }
+                        total: { type: integer }
+                        pages: { type: integer }
+                UserStub:
+                    type: object
+                    properties:
+                        id: { type: integer }
+                        username: { type: string }
+                TrackResource:
+                    type: object
+                    properties:
+                        id: { type: integer }
+                        title: { type: string }
+                        musicbrainzRecordingId:
+                            type: string
+                            nullable: true
+                        artistDisplay:
+                            type: string
+                            nullable: true
+                        _links:
+                            type: object
+                            properties:
+                                self: { type: string }
+                AlbumListItem:
+                    type: object
+                    description: 'Album summary in paginated list responses (no embedded tracks).'
+                    properties:
+                        id: { type: integer }
+                        title: { type: string }
+                        artist: { type: string }
+                        _links:
+                            type: object
+                            properties:
+                                self: { type: string }
+                AlbumResource:
+                    type: object
+                    description: 'Full album resource including embedded tracks (single-album GET, create response).'
+                    properties:
+                        id: { type: integer }
+                        title: { type: string }
+                        artist: { type: string }
+                        tracks:
+                            type: array
+                            items:
+                                $ref: '#/components/schemas/TrackResource'
+                        _links:
+                            type: object
+                            properties:
+                                self: { type: string }
+                ReviewResource:
+                    type: object
+                    properties:
+                        id: { type: integer }
+                        rating:
+                            type: number
+                            format: float
+                            minimum: 1
+                            maximum: 5
+                        reviewText: { type: string }
+                        createdAt:
+                            type: string
+                            description: 'ISO 8601 UTC with milliseconds and Z suffix (e.g. 2024-01-15T12:00:00.000Z)'
+                        user:
+                            description: 'Author stub; may be null in JSON responses'
+                            allOf:
+                                - $ref: '#/components/schemas/UserStub'
+                            nullable: true
+                        albumId: { type: integer, nullable: true }
+                        trackId: { type: integer, nullable: true }
+                        _links:
+                            type: object
+                            properties:
+                                self: { type: string }
+                GenreResource:
+                    type: object
+                    properties:
+                        id: { type: integer }
+                        name: { type: string }
+                        slug: { type: string }
+                        _links:
+                            type: object
+                            properties:
+                                self: { type: string }
+                TokenResponse:
+                    type: object
+                    properties:
+                        access_token: { type: string }
+                        token_type: { type: string, enum: [Bearer, bearer] }
+                        expires_in: { type: integer }
+                        refresh_token: { type: string, nullable: true }
+                        scope: { type: string, nullable: true }
+                FredrichSuccess:
+                    type: object
+                    required: [code, status, data]
+                    properties:
+                        code: { type: integer, example: 200 }
+                        status: { type: string, enum: [success] }
+                        data:
+                            type: object
+                            additionalProperties: true
+                FredrichError:
+                    type: object
+                    required: [code, status, message, data]
+                    properties:
+                        code: { type: integer, example: 404 }
+                        status: { type: string, enum: [error], example: error }
+                        message: { type: string, example: Review not found }
+                        data:
+                            description: 'Validation cause code, echo of message, or structured payload'
+                            oneOf:
+                                - type: string
+                                - type: object
+                                  additionalProperties: true
+                            example: not_found
+                FredrichFail:
+                    type: object
+                    required: [code, status, message, data]
+                    properties:
+                        code: { type: integer, example: 500 }
+                        status: { type: string, enum: [fail], example: fail }
+                        message: { type: string, example: An error occurred }
+                        data:
+                            oneOf:
+                                - type: string
+                                - type: object
+                                  additionalProperties: true
+                            example: RuntimeException
+                AlbumListResponse:
+                    type: object
+                    required: [code, status, data]
+                    properties:
+                        code: { type: integer, example: 200 }
+                        status: { type: string, enum: [success] }
+                        data:
+                            type: object
+                            required: [data, pagination]
+                            properties:
+                                data:
+                                    type: array
+                                    items:
+                                        $ref: '#/components/schemas/AlbumListItem'
+                                pagination:
+                                    $ref: '#/components/schemas/Pagination'
+                AlbumSingleResponse:
+                    type: object
+                    required: [code, status, data]
+                    properties:
+                        code: { type: integer, example: 200 }
+                        status: { type: string, enum: [success] }
+                        data:
+                            $ref: '#/components/schemas/AlbumResource'
+                TrackListResponse:
+                    type: object
+                    required: [code, status, data]
+                    properties:
+                        code: { type: integer, example: 200 }
+                        status: { type: string, enum: [success] }
+                        data:
+                            type: object
+                            required: [data, pagination]
+                            properties:
+                                data:
+                                    type: array
+                                    items:
+                                        $ref: '#/components/schemas/TrackResource'
+                                pagination:
+                                    $ref: '#/components/schemas/Pagination'
+                TrackSingleResponse:
+                    type: object
+                    required: [code, status, data]
+                    properties:
+                        code: { type: integer, example: 200 }
+                        status: { type: string, enum: [success] }
+                        data:
+                            $ref: '#/components/schemas/TrackResource'
+                ReviewListResponse:
+                    type: object
+                    required: [code, status, data]
+                    properties:
+                        code: { type: integer, example: 200 }
+                        status: { type: string, enum: [success] }
+                        data:
+                            type: object
+                            required: [data, pagination]
+                            properties:
+                                data:
+                                    type: array
+                                    items:
+                                        $ref: '#/components/schemas/ReviewResource'
+                                pagination:
+                                    $ref: '#/components/schemas/Pagination'
+                ReviewSingleResponse:
+                    type: object
+                    required: [code, status, data]
+                    properties:
+                        code: { type: integer, example: 200 }
+                        status: { type: string, enum: [success] }
+                        data:
+                            $ref: '#/components/schemas/ReviewResource'
+                GenreListResponse:
+                    type: object
+                    required: [code, status, data]
+                    properties:
+                        code: { type: integer, example: 200 }
+                        status: { type: string, enum: [success] }
+                        data:
+                            type: object
+                            required: [data, pagination]
+                            properties:
+                                data:
+                                    type: array
+                                    items:
+                                        $ref: '#/components/schemas/GenreResource'
+                                pagination:
+                                    $ref: '#/components/schemas/Pagination'
+                GenreSingleResponse:
+                    type: object
+                    required: [code, status, data]
+                    properties:
+                        code: { type: integer, example: 200 }
+                        status: { type: string, enum: [success] }
+                        data:
+                            $ref: '#/components/schemas/GenreResource'
+                CreatedAlbumResponse:
+                    type: object
+                    required: [code, status, data]
+                    properties:
+                        code: { type: integer, enum: [201] }
+                        status: { type: string, enum: [success] }
+                        data:
+                            $ref: '#/components/schemas/AlbumResource'
+                CreatedTrackResponse:
+                    type: object
+                    required: [code, status, data]
+                    properties:
+                        code: { type: integer, enum: [201] }
+                        status: { type: string, enum: [success] }
+                        data:
+                            $ref: '#/components/schemas/TrackResource'
+                CreatedReviewResponse:
+                    type: object
+                    required: [code, status, data]
+                    properties:
+                        code: { type: integer, enum: [201] }
+                        status: { type: string, enum: [success] }
+                        data:
+                            $ref: '#/components/schemas/ReviewResource'
+                CreatedGenreResponse:
+                    type: object
+                    required: [code, status, data]
+                    properties:
+                        code: { type: integer, enum: [201] }
+                        status: { type: string, enum: [success] }
+                        data:
+                            $ref: '#/components/schemas/GenreResource'
+    areas:
+        default:
+            disable_default_routes: true
+            path_patterns:
+                - ^/api/v1

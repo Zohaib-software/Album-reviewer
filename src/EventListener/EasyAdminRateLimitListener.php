@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\EventListener;
 
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
@@ -11,7 +13,7 @@ use Symfony\Component\RateLimiter\RateLimiterFactory;
 class EasyAdminRateLimitListener implements EventSubscriberInterface
 {
     public function __construct(
-        private RateLimiterFactory $adminOperationsLimiter
+        private RateLimiterFactory $adminOperationsLimiter,
     ) {
     }
 
@@ -28,7 +30,7 @@ class EasyAdminRateLimitListener implements EventSubscriberInterface
         $route = $request->attributes->get('_route', '');
 
         // Only apply to EasyAdmin routes
-        if (!str_starts_with($route, 'ea_') && $route !== 'admin') {
+        if (!str_starts_with($route, 'ea_') && 'admin' !== $route) {
             return;
         }
 
@@ -41,4 +43,3 @@ class EasyAdminRateLimitListener implements EventSubscriberInterface
         }
     }
 }
-

@@ -45,3 +45,18 @@ framework:
             limit: 10
             interval: '1 minute'
 
+        api_review_read:
+            policy: 'sliding_window'
+            limit: 1000
+            interval: '1 minute'
+
+        api_review_write:
+            policy: 'sliding_window'
+            limit: 1000
+            interval: '1 minute'
+
+        api_token:
+            policy: 'sliding_window'
+            limit: 10000
+            interval: '1 minute'
+

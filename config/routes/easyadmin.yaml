@@ -1,3 +1,7 @@
+# Rule 7 exception: EasyAdmin uses singular entity names in admin routes
+# (/admin/album, /admin/track, etc.). These are internal admin UI routes
+# only, not part of the public REST API, and are exempt from REST
+# pluralisation rules.
 easyadmin:
     resource: .
     type: easyadmin.routes

@@ -4,12 +4,17 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    app.musicbrainz_user_agent: 'AlbumReviewer/1.0 ( https://example.com/album-reviewer )'
+    app.itunes_store_country: 'GB'
 
 services:
     # default configuration for services in *this* file
     _defaults:
         autowire: true      # Automatically injects dependencies in your services.
         autoconfigure: true # Automatically registers your services as commands, event subscribers, etc.
+        bind:
+            $oauthClientId: '%env(OAUTH_CLIENT_ID)%'
+            $oauthClientSecret: '%env(OAUTH_CLIENT_SECRET)%'
 
     # makes classes in src/ available to be used as services
     # this creates a service per class whose id is the fully-qualified class name
@@ -40,3 +45,29 @@ services:
         public: true
     App\Service\FilterService:
         public: true
+
+    App\Service\MusicApiService:
+        arguments:
+            $userAgent: '%app.musicbrainz_user_agent%'
+
+    App\Service\CoverArtDownloadService:
+        arguments:
+            $userAgent: '%app.musicbrainz_user_agent%'
+
+    App\Service\ItunesPreviewService:
+        arguments:
+            $defaultStoreCountry: '%app.itunes_store_country%'
+
+    App\Service\LastFmService:
+        arguments:
+            $apiKey: '%env(LASTFM_API_KEY)%'
+
+    # FOS UserBadge: OAuth API uses username-based ApiUserProvider; bearer flow uses UserBadge loader from token.
+    App\Security\UserAwareOauth2Authenticator:
+        autoconfigure: false
+
+    security.authenticator.oauth2.api:
+        class: App\Security\UserAwareOauth2Authenticator
+        arguments:
+            - '@fos_oauth_server.server'
+            - '@security.user_checker'

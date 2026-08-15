@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controller\Admin;
 
 use App\Repository\RequestLogRepository;
@@ -16,7 +18,7 @@ class RequestLogController extends AbstractController
 {
     public function __construct(
         private RequestLogRepository $requestLogRepository,
-        private PaginatorInterface $paginator
+        private PaginatorInterface $paginator,
     ) {
     }
 
@@ -32,7 +34,7 @@ class RequestLogController extends AbstractController
             'date_to' => $request->query->get('date_to') ? new \DateTimeImmutable($request->query->get('date_to')) : null,
         ];
 
-        $activeFilters = array_filter($filters, fn($value) => $value !== null && $value !== '');
+        $activeFilters = array_filter($filters, fn ($value) => null !== $value && '' !== $value);
 
         $query = $this->requestLogRepository->createQueryBuilder('rl')
             ->orderBy('rl.createdAt', 'DESC');
@@ -51,7 +53,7 @@ class RequestLogController extends AbstractController
         }
         if (isset($activeFilters['endpoint'])) {
             $query->andWhere('rl.endpoint LIKE :endpoint')
-                ->setParameter('endpoint', '%' . $activeFilters['endpoint'] . '%');
+                ->setParameter('endpoint', '%'.$activeFilters['endpoint'].'%');
         }
         if (isset($activeFilters['date_from'])) {
             $query->andWhere('rl.createdAt >= :dateFrom')
@@ -91,4 +93,3 @@ class RequestLogController extends AbstractController
         ]);
     }
 }
-

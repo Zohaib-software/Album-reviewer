@@ -10,7 +10,11 @@
         </div>
 
         <div class="form-wrapper">
-            {{ include('genre/_form.html.twig', {'button_label': 'Update Genre'}) }}
+            {{ include('genre/_form.html.twig', {
+                button_label: 'Update Genre',
+                form_action: path('app_genre_update', {id: genre.id}),
+                form_method: 'PUT'
+            }) }}
         </div>
     </div>
 {% endblock %}

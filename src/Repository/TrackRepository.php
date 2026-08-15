@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Repository;
 
 use App\Entity\Track;
@@ -23,7 +25,7 @@ class TrackRepository extends ServiceEntityRepository
             ->getResult();
     }
 
-    public function search(string $query = null, int $albumId = null, string $artist = null, int $genreId = null, float $rating = null, ?\DateTimeImmutable $dateFrom = null, ?\DateTimeImmutable $dateTo = null, int $userId = null, string $sort = 'title_asc')
+    public function search(?string $query = null, ?int $albumId = null, ?string $artist = null, ?int $genreId = null, ?float $rating = null, ?\DateTimeImmutable $dateFrom = null, ?\DateTimeImmutable $dateTo = null, ?int $userId = null, string $sort = 'title_asc')
     {
         $qb = $this->createQueryBuilder('t')
             ->leftJoin('t.album', 'a')
@@ -34,8 +36,8 @@ class TrackRepository extends ServiceEntityRepository
             ->addSelect('au');
 
         if ($query) {
-            $qb->andWhere('t.title LIKE :query OR a.title LIKE :query OR a.artist LIKE :query')
-                ->setParameter('query', '%' . $query . '%');
+            $qb->andWhere('t.title LIKE :query OR a.title LIKE :query OR a.artist LIKE :query OR t.artistDisplay LIKE :query')
+                ->setParameter('query', '%'.$query.'%');
         }
 
         if ($albumId) {
@@ -44,7 +46,7 @@ class TrackRepository extends ServiceEntityRepository
         }
 
         if ($artist) {
-            $qb->andWhere('a.artist = :artist')
+            $qb->andWhere('a.artist = :artist OR t.artistDisplay = :artist')
                 ->setParameter('artist', $artist);
         }
 
@@ -70,7 +72,7 @@ class TrackRepository extends ServiceEntityRepository
                 ->setParameter('userId', $userId);
         }
 
-        if ($rating !== null) {
+        if (null !== $rating) {
             $qb->leftJoin('t.reviews', 'r_rating')
                 ->addSelect('r_rating');
         }
@@ -153,22 +155,23 @@ class TrackRepository extends ServiceEntityRepository
         foreach ($results as $result) {
             $ratingsMap[$result['id']] = [
                 'avgRating' => (float) $result['avgRating'],
-                'reviewCount' => (int) $result['reviewCount']
+                'reviewCount' => (int) $result['reviewCount'],
             ];
         }
 
-        usort($tracks, function($a, $b) use ($ratingsMap) {
+        usort($tracks, function ($a, $b) use ($ratingsMap) {
             $ratingA = $ratingsMap[$a->getId()]['avgRating'] ?? 0;
             $ratingB = $ratingsMap[$b->getId()]['avgRating'] ?? 0;
             if ($ratingA === $ratingB) {
                 $countA = $ratingsMap[$a->getId()]['reviewCount'] ?? 0;
                 $countB = $ratingsMap[$b->getId()]['reviewCount'] ?? 0;
+
                 return $countB <=> $countA;
             }
+
             return $ratingB <=> $ratingA;
         });
 
         return $tracks;
     }
 }
-

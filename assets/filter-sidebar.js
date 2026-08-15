@@ -1,4 +1,3 @@
-// Filter Sidebar Toggle Functionality
 document.addEventListener('DOMContentLoaded', function() {
     const filterToggleBtn = document.getElementById('filterToggleBtn');
     const filterCloseBtn = document.getElementById('filterCloseBtn');
@@ -7,10 +6,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const filterBadge = document.getElementById('filterBadge');
     
     if (!filterToggleBtn || !filterSidebar || !filterOverlay) {
-        return; // Elements don't exist on this page
+        return;
     }
 
-    // Check if any filters are active
     function checkActiveFilters() {
         const urlParams = new URLSearchParams(window.location.search);
         const filterParams = ['genre', 'artist', 'rating', 'username', 'dateFrom', 'dateTo', 'album', 'track'];
@@ -25,7 +23,6 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }
         
-        // Check sort (only if not default 'newest')
         const sort = urlParams.get('sort');
         if (sort && sort !== 'newest') {
             if (filterBadge) {
@@ -40,21 +37,32 @@ document.addEventListener('DOMContentLoaded', function() {
         return false;
     }
 
-    // Open sidebar
+    function getFirstFocusable(container) {
+        if (!container) return null;
+        return container.querySelector(
+            'a[href]:not([disabled]), button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+    }
+
     function openSidebar() {
         filterSidebar.classList.add('active');
         filterOverlay.classList.add('active');
         document.body.style.overflow = 'hidden';
+        const first = getFirstFocusable(filterSidebar);
+        if (first) {
+            first.focus();
+        }
     }
 
-    // Close sidebar
     function closeSidebar() {
         filterSidebar.classList.remove('active');
         filterOverlay.classList.remove('active');
         document.body.style.overflow = '';
+        if (filterToggleBtn) {
+            filterToggleBtn.focus();
+        }
     }
 
-    // Toggle sidebar
     if (filterToggleBtn) {
         filterToggleBtn.addEventListener('click', function(e) {
             e.preventDefault();
@@ -62,7 +70,6 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Close button
     if (filterCloseBtn) {
         filterCloseBtn.addEventListener('click', function(e) {
             e.preventDefault();
@@ -70,24 +77,20 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Close on overlay click
     if (filterOverlay) {
         filterOverlay.addEventListener('click', function() {
             closeSidebar();
         });
     }
 
-    // Close on Escape key
     document.addEventListener('keydown', function(e) {
         if (e.key === 'Escape' && filterSidebar.classList.contains('active')) {
             closeSidebar();
         }
     });
 
-    // Check for active filters on page load
     checkActiveFilters();
 
-    // Sync search input when typing (for real-time updates)
     const searchInput = document.querySelector('.search-input');
     const sidebarForm = filterSidebar.querySelector('.filters-form');
     if (searchInput && sidebarForm) {

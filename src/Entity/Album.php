@@ -1,30 +1,41 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Entity;
 
 use App\Repository\AlbumRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use JMS\Serializer\Annotation\ExclusionPolicy;
+use JMS\Serializer\Annotation\Expose;
+use JMS\Serializer\Annotation\MaxDepth;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 #[ORM\Entity(repositoryClass: AlbumRepository::class)]
+#[ExclusionPolicy('all')]
 class Album
 {
+    #[Expose]
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
     private ?int $id = null;
 
+    #[Expose]
     #[ORM\Column(length: 255)]
     private ?string $title = null;
 
+    #[Expose]
     #[ORM\Column(length: 255)]
     private ?string $artist = null;
 
-    #[ORM\Column(type: Types::TEXT)]
-    private ?string $trackList = null;
+    #[ORM\Column(length: 36, nullable: true)]
+    private ?string $musicbrainzReleaseGroupId = null;
+
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $musicbrainzFirstReleaseDate = null;
 
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $coverImage = null;
@@ -37,11 +48,13 @@ class Album
     #[ORM\JoinColumn(nullable: false)]
     private ?User $user = null;
 
-    #[ORM\OneToMany(targetEntity: Review::class, mappedBy: 'album')]
+    #[ORM\OneToMany(targetEntity: Review::class, mappedBy: 'album', cascade: ['remove'], orphanRemoval: true)]
     private Collection $reviews;
 
     #[ORM\OneToMany(targetEntity: Track::class, mappedBy: 'album', cascade: ['persist', 'remove'], orphanRemoval: true)]
     #[ORM\OrderBy(['title' => 'ASC'])]
+    #[Expose]
+    #[MaxDepth(1)]
     private Collection $tracks;
 
     #[ORM\Column]
@@ -69,6 +82,7 @@ class Album
     public function setTitle(string $title): static
     {
         $this->title = $title;
+
         return $this;
     }
 
@@ -80,17 +94,31 @@ class Album
     public function setArtist(string $artist): static
     {
         $this->artist = $artist;
+
         return $this;
     }
 
-    public function getTrackList(): ?string
+    public function getMusicbrainzReleaseGroupId(): ?string
     {
-        return $this->trackList;
+        return $this->musicbrainzReleaseGroupId;
     }
 
-    public function setTrackList(string $trackList): static
+    public function setMusicbrainzReleaseGroupId(?string $musicbrainzReleaseGroupId): static
     {
-        $this->trackList = $trackList;
+        $this->musicbrainzReleaseGroupId = $musicbrainzReleaseGroupId;
+
+        return $this;
+    }
+
+    public function getMusicbrainzFirstReleaseDate(): ?string
+    {
+        return $this->musicbrainzFirstReleaseDate;
+    }
+
+    public function setMusicbrainzFirstReleaseDate(?string $musicbrainzFirstReleaseDate): static
+    {
+        $this->musicbrainzFirstReleaseDate = $musicbrainzFirstReleaseDate;
+
         return $this;
     }
 
@@ -102,6 +130,7 @@ class Album
     public function setCoverImage(?string $coverImage): static
     {
         $this->coverImage = $coverImage;
+
         return $this;
     }
 
@@ -113,6 +142,7 @@ class Album
     public function setGenre(?Genre $genre): static
     {
         $this->genre = $genre;
+
         return $this;
     }
 
@@ -124,6 +154,7 @@ class Album
     public function setUser(?User $user): static
     {
         $this->user = $user;
+
         return $this;
     }
 
@@ -138,6 +169,7 @@ class Album
             $this->reviews->add($review);
             $review->setAlbum($this);
         }
+
         return $this;
     }
 
@@ -148,6 +180,7 @@ class Album
                 $review->setAlbum(null);
             }
         }
+
         return $this;
     }
 
@@ -162,18 +195,19 @@ class Album
 
         foreach ($this->reviews as $review) {
             $rating = $review->getRating();
-            if ($rating !== null && $rating >= 1 && $rating <= 5) {
+            if (null !== $rating && $rating >= 1 && $rating <= 5) {
                 $totalRating += $rating;
-                $count++;
+                ++$count;
             }
         }
 
-        if ($count === 0) {
+        if (0 === $count) {
             return null;
         }
 
         $average = $totalRating / $count;
         $rounded = round($average);
+
         return min($rounded, 5.0);
     }
 

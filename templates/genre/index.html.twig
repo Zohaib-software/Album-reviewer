@@ -28,8 +28,8 @@
     <div class="search-filters">
         <form method="get" action="{{ path('app_genre_index') }}" class="filters-form">
             <div class="filter-group filter-group-search">
-                <label>Search</label>
-                <input type="text" name="q" placeholder="Search genres..." value="{{ currentQuery }}" autocomplete="off">
+                <label for="genre-index-search-q">Search</label>
+                <input type="text" name="q" id="genre-index-search-q" placeholder="Search genres..." value="{{ currentQuery }}" autocomplete="off">
             </div>
             <div class="filter-actions">
                 <a href="{{ path('app_genre_index') }}" class="btn btn-secondary">Clear</a>
@@ -43,16 +43,16 @@
                 {% set allGenreAlbums = genre.getAlbums()|filter(album => album.getUser() is not null) %}
                 {% set albumCount = allGenreAlbums|length %}
                 {% set popularAlbums = allGenreAlbums|slice(0, 3) %}
-                <div class="genre-card" data-genre-id="{{ genre.id }}" onclick="window.location.href='{{ path('app_genre_show', {'id': genre.id}) }}'" style="cursor: pointer;">
+                <div class="genre-card" data-genre-id="{{ genre.id }}" tabindex="0" role="link" onclick="window.location.href='{{ path('app_genre_show', {'id': genre.id}) }}'" onkeydown="if(event.key==='Enter') window.location.href='{{ path('app_genre_show', {'id': genre.id}) }}'" style="cursor: pointer;">
                     <div class="genre-card-header">
                         <div class="genre-card-icon">
                             <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor">
                                 <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
                             </svg>
                         </div>
-                        <h3 class="genre-card-title">
+                        <h2 class="genre-card-title">
                             {{ genre.name }}
-                        </h3>
+                        </h2>
                     </div>
                     <div class="genre-card-body">
                         <div class="genre-stats">
@@ -78,7 +78,7 @@
                                     {% for album in popularAlbums %}
                                         <a href="{{ path('app_album_show', {'id': album.id}) }}" class="genre-album-preview" title="{{ album.title }}" onclick="event.stopPropagation();">
                                             {% if album.coverImage %}
-                                                <img src="{{ asset(album.coverImage) }}" alt="{{ album.title }}" loading="lazy">
+                                                <img src="{{ album.coverImage|cover_src }}" alt="{{ album.title }}" loading="lazy">
                                             {% else %}
                                                 <div class="genre-album-placeholder">
                                                     <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
@@ -111,7 +111,7 @@
                         </a>
                         {% if is_granted('ROLE_MODERATOR') %}
                             <div class="genre-admin-actions">
-                                <a href="{{ path('app_genre_edit', {'id': genre.id}) }}" class="genre-action-link" title="Edit">
+                                <a href="{{ path('app_genre_show', {'id': genre.id, 'mode': 'edit'}) }}" class="genre-action-link" title="Edit">
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
                                         <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
                                     </svg>
@@ -129,7 +129,7 @@
                     <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
                 </svg>
             </div>
-            <h3>No genres found</h3>
+            <h2>No genres found</h2>
             <p>Try adjusting your search or create a new genre to get started.</p>
         </div>
     {% endif %}

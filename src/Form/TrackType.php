@@ -1,10 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Form;
 
-use App\Entity\Track;
 use App\Entity\Album;
 use App\Entity\Genre;
+use App\Entity\Track;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -27,6 +29,24 @@ class TrackType extends AbstractType
                 ],
                 'help' => 'Enter time in HH:MM:SS or MM:SS format. Values will be normalized automatically (e.g., 80 seconds becomes 1:20).',
             ])
+            ->add('musicbrainzRecordingId', TextType::class, [
+                'required' => false,
+                'label' => 'MusicBrainz ID (recording)',
+                'attr' => [
+                    'class' => 'form-control mb-mbid-input',
+                    'readonly' => true,
+                    'placeholder' => '—',
+                ],
+            ])
+            ->add('artistDisplay', TextType::class, [
+                'required' => false,
+                'label' => 'Artist credit',
+                'attr' => [
+                    'class' => 'form-control mb-date-input',
+                    'readonly' => true,
+                    'placeholder' => '—',
+                ],
+            ])
             ->add('genre', EntityType::class, [
                 'class' => Genre::class,
                 'choice_label' => 'name',
@@ -36,7 +56,7 @@ class TrackType extends AbstractType
                 'required' => false,
                 'placeholder' => 'None',
                 'choice_label' => function (Album $album) {
-                    return $album->getTitle() . ' - ' . $album->getArtist();
+                    return $album->getTitle().' - '.$album->getArtist();
                 },
                 'attr' => [
                     'class' => 'form-control',
@@ -46,7 +66,7 @@ class TrackType extends AbstractType
 
         $builder->addEventListener(FormEvents::PRE_SUBMIT, function (FormEvent $event) {
             $data = $event->getData();
-            
+
             if (isset($data['duration']) && !empty($data['duration'])) {
                 $duration = $this->normalizeDuration($data['duration']);
                 $data['duration'] = $duration;
@@ -56,7 +76,7 @@ class TrackType extends AbstractType
 
         $builder->addEventListener(FormEvents::PRE_SET_DATA, function (FormEvent $event) {
             $track = $event->getData();
-            
+
             if ($track && $track->getDuration()) {
                 $timeFormat = $this->convertToTimeFormat($track->getDuration());
                 $track->setDuration($timeFormat);
@@ -67,16 +87,16 @@ class TrackType extends AbstractType
     private function normalizeDuration(string $duration): string
     {
         $parts = explode(':', $duration);
-        
+
         $hours = 0;
         $minutes = 0;
         $seconds = 0;
 
-        if (count($parts) === 3) {
+        if (3 === count($parts)) {
             $hours = (int) $parts[0];
             $minutes = (int) $parts[1];
             $seconds = (int) $parts[2];
-        } elseif (count($parts) === 2) {
+        } elseif (2 === count($parts)) {
             $minutes = (int) $parts[0];
             $seconds = (int) $parts[1];
         } else {
@@ -103,10 +123,10 @@ class TrackType extends AbstractType
     private function convertToTimeFormat(string $duration): string
     {
         $parts = explode(':', $duration);
-        
-        if (count($parts) === 3) {
+
+        if (3 === count($parts)) {
             return $duration;
-        } elseif (count($parts) === 2) {
+        } elseif (2 === count($parts)) {
             return sprintf('00:%02d:%02d', (int) $parts[0], (int) $parts[1]);
         }
 
@@ -120,4 +140,3 @@ class TrackType extends AbstractType
         ]);
     }
 }
-

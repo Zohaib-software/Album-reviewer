@@ -1,4 +1,4 @@
-<form method="post" action="{{ path('app_album_delete', {'id': album.id}) }}" onsubmit="return confirm('Are you sure you want to delete this item?');" class="delete-form">
+<form method="post" action="{{ path('app_album_delete', {'id': album.id}) }}" class="delete-form" data-turbo="false" data-api-resource="album" data-delete-api-url="{{ path('api_v1_albums_delete', {id: album.id}) }}" data-after-delete-url="{{ path('app_album_index') }}" data-confirm-title="Delete album" data-confirm-message="Are you sure you want to delete this album? This cannot be undone.">
     <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ album.id) }}">
     <button type="submit" class="btn">Delete Album</button>
 </form>

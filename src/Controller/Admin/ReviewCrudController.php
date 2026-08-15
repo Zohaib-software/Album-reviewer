@@ -1,21 +1,20 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controller\Admin;
 
 use App\Entity\Review;
-use App\Entity\Album;
-use App\Entity\Track;
+use Doctrine\ORM\EntityManagerInterface;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
-use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
-use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
-use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
-use EasyCorp\Bundle\EasyAdminBundle\Field\TextareaField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
-use Doctrine\ORM\EntityManagerInterface;
+use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\TextareaField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 
 class ReviewCrudController extends AbstractCrudController
 {
@@ -37,7 +36,7 @@ class ReviewCrudController extends AbstractCrudController
 
         $backToIndex = Action::new('backToIndex', 'Back to List', 'fa fa-arrow-left')
             ->linkToCrudAction('index');
-        
+
         return $actions
             ->setPermission(Action::INDEX, 'ROLE_MODERATOR')
             ->setPermission(Action::DETAIL, 'ROLE_MODERATOR')
@@ -62,6 +61,7 @@ class ReviewCrudController extends AbstractCrudController
                 ->hideOnForm()
                 ->formatValue(function ($value, $entity) {
                     $username = $entity?->getUser()?->getUsername() ?? '';
+
                     return $username ? ucfirst($username) : '';
                 });
         } else {
@@ -69,10 +69,11 @@ class ReviewCrudController extends AbstractCrudController
                 ->hideOnForm()
                 ->formatValue(function ($value, $entity) {
                     $username = $entity?->getUser()?->getUsername() ?? '';
+
                     return $username ? ucfirst($username) : '';
                 });
         }
-        
+
         yield IntegerField::new('rating');
         yield TextareaField::new('reviewText');
         yield DateTimeField::new('createdAt');
@@ -83,6 +84,7 @@ class ReviewCrudController extends AbstractCrudController
                 if ($entity->getAlbum()) {
                     return $entity->getAlbum()->getTitle();
                 }
+
                 return null;
             })
             ->onlyOnIndex()
@@ -94,6 +96,7 @@ class ReviewCrudController extends AbstractCrudController
                 if ($entity->getTrack()) {
                     return $entity->getTrack()->getTitle();
                 }
+
                 return null;
             })
             ->onlyOnIndex()
@@ -104,6 +107,7 @@ class ReviewCrudController extends AbstractCrudController
     {
         if (!$entityInstance instanceof Review) {
             parent::persistEntity($entityManager, $entityInstance);
+
             return;
         }
 
@@ -122,6 +126,7 @@ class ReviewCrudController extends AbstractCrudController
     {
         if (!$entityInstance instanceof Review) {
             parent::updateEntity($entityManager, $entityInstance);
+
             return;
         }
 

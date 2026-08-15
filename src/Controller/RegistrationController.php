@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controller;
 
 use App\Entity\User;
@@ -28,7 +30,7 @@ class RegistrationController extends AbstractController
             $user->setEmail($savedEmail);
             $session->remove('registration_email');
         }
-        
+
         $form = $this->createForm(RegistrationFormType::class, $user);
         $form->handleRequest($request);
 
@@ -38,6 +40,7 @@ class RegistrationController extends AbstractController
                 foreach ($emailError as $error) {
                     if (str_contains($error->getMessage(), 'already an account')) {
                         $this->addFlash('info', 'There is already an account associated with this email. Please login instead.');
+
                         return $this->redirectToRoute('app_login');
                     }
                 }
@@ -51,13 +54,14 @@ class RegistrationController extends AbstractController
                         }
                     }
                     $session->set('registration_email', $form->get('email')->getData());
+
                     return $this->redirectToRoute('app_register');
                 }
             }
 
             if ($form->isValid()) {
                 $username = $user->getUsername();
-                
+
                 if (!$username) {
                     $username = $this->generateUsernameFromEmail($user->getEmail(), $userRepository);
                     $user->setUsername($username);
@@ -82,11 +86,11 @@ class RegistrationController extends AbstractController
     {
         $base = strtolower(explode('@', $email)[0]);
         $base = preg_replace('/[^a-z0-9_-]/', '', $base);
-        
+
         if (strlen($base) < 3) {
-            $base = 'user' . $base;
+            $base = 'user'.$base;
         }
-        
+
         if (strlen($base) > 27) {
             $base = substr($base, 0, 27);
         }
@@ -95,10 +99,10 @@ class RegistrationController extends AbstractController
         $counter = 1;
 
         while ($userRepository->findOneByUsername($username)) {
-            $suffix = (string)$counter;
+            $suffix = (string) $counter;
             $maxLength = 30 - strlen($suffix);
-            $username = substr($base, 0, $maxLength) . $suffix;
-            $counter++;
+            $username = substr($base, 0, $maxLength).$suffix;
+            ++$counter;
         }
 
         return $username;
